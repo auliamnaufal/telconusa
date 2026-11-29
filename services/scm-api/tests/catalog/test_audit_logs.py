@@ -1,14 +1,13 @@
-"""SCM-D-06: API audit log.
-
-Pemeriksaan unit (SCM-C-03) belum dibuat; tesnya ditambahkan setelah issue itu selesai.
-"""
+"""SCM-D-06: API audit log."""
 import json
 from datetime import datetime
 
 import httpx
 import pytest
 
+from app.core import ledger
 from app.core.models import AuditLog
+from app.core.ports import ports
 from app.procurement import finance_client
 from app.stock.models import StockRequest
 
@@ -91,6 +90,51 @@ def test_po_decision_appears_with_actor_and_correlation_id(client, auth, seeded_
     assert decided[0]["detail"]["comment"] == "Cek vendor"
     assert decided[0]["detail"]["status"] == ("APPROVED" if decision == "approve" else "REJECTED")
     assert any(row["action"] == "purchase_order.create" and row["actor"] == "EMP-0021" for row in rows)
+
+
+def _unit_with_technician(db, request_no: str) -> str:
+    """Satu ONT dikeluarkan ke teknisi lewat `AssetPort`, seperti alur pengeluaran Slice A."""
+    ledger.reserve(db, warehouse_code="WH-BDG", item_sku="ONT-01", qty=1, ref_type="STOCK_REQUEST", ref_no=request_no)
+    (serial,) = ports.assets.reserve_units(db, item_sku="ONT-01", warehouse_code="WH-BDG", qty=1, stock_request_no=request_no)
+    ledger.issue(db, warehouse_code="WH-BDG", item_sku="ONT-01", qty=1, ref_type="STOCK_REQUEST", ref_no=request_no)
+    ports.assets.mark_with_technician(db, stock_request_no=request_no, serial_numbers=[serial], technician_employee_id="EMP-0042")
+    return serial
+
+
+def _unit_post(client, auth, serial, action, body, role, sub, correlation_id):
+    headers = {**auth(role, sub=sub), "X-Correlation-Id": correlation_id}
+    response = client.post(f"/api/v1/assets/units/{serial}/{action}", json=body, headers=headers)
+    assert response.status_code == 200, response.text
+
+
+def test_unit_inspection_and_write_off_appear_with_actor_and_correlation_id(client, auth, seeded_db):
+    serial = _unit_with_technician(seeded_db, "SR-2026-000901")
+    ports.assets.mark_returned(seeded_db, serial_numbers=[serial])
+    seeded_db.commit()
+
+    _unit_post(client, auth, serial, "inspect", {"result": "FAULTY", "notes": "Port LAN mati"}, "WAREHOUSE_STAFF", "EMP-0020", "TKT-000901")
+    _unit_post(client, auth, serial, "write-off", {"reason": "Rusak permanen"}, "SCM_MANAGER", "EMP-0005", "TKT-000901")
+
+    rows = _logs(client, auth, f"?entity=SerializedUnit&entity_id={serial}").json()
+    by_action = {row["action"]: row for row in rows}
+    assert set(by_action) == {"UNIT_INSPECTED", "UNIT_WRITTEN_OFF"}
+    inspected, written_off = by_action["UNIT_INSPECTED"], by_action["UNIT_WRITTEN_OFF"]
+    assert (inspected["actor"], inspected["role"], inspected["correlation_id"]) == ("EMP-0020", "WAREHOUSE_STAFF", "TKT-000901")
+    assert inspected["detail"] == {"result": "FAULTY", "notes": "Port LAN mati", "to_status": "FAULTY"}
+    assert (written_off["actor"], written_off["role"], written_off["correlation_id"]) == ("EMP-0005", "SCM_MANAGER", "TKT-000901")
+    assert written_off["detail"] == {"reason": "Rusak permanen", "from_status": "FAULTY"}
+
+
+def test_unit_marked_lost_appears_with_actor_and_correlation_id(client, auth, seeded_db):
+    serial = _unit_with_technician(seeded_db, "SR-2026-000902")
+    seeded_db.commit()
+
+    _unit_post(client, auth, serial, "mark-lost", {"reason": "Tidak kembali dari lapangan"}, "WAREHOUSE_STAFF", "EMP-0020", "TKT-000902")
+
+    [row] = _logs(client, auth, f"?entity=SerializedUnit&entity_id={serial}").json()
+    assert (row["action"], row["actor"], row["correlation_id"]) == ("UNIT_MARKED_LOST", "EMP-0020", "TKT-000902")
+    assert row["detail"]["from_status"] == "WITH_TECHNICIAN"
+    assert row["detail"]["technician_employee_id"] == "EMP-0042"
 
 
 def test_catalog_writes_carry_request_correlation_id(client, auth, seeded_db):

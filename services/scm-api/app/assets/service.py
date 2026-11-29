@@ -4,6 +4,7 @@ Semua fungsi berjalan di transaksi pemanggil dan tidak melakukan commit. Setiap 
 unit lewat `_move`, satu-satunya tempat yang menulis `UnitStatusLog` dan memeriksa mesin status
 `UNIT`. Saldo hanya berubah lewat `app.core.ledger`.
 """
+import threading
 import time
 import uuid
 from typing import Any
@@ -19,6 +20,7 @@ from app.core.models import Item, Warehouse
 
 SYSTEM_ACTOR = "system"
 REF_TYPE = "UNIT"
+TECHNICIAN_UNIT_LIMIT = 10  # brief: satu teknisi memegang maksimal 10 unit ONT (SCM-C-06)
 
 
 # ---------------------------------------------------------------------------- pembacaan
@@ -128,12 +130,52 @@ def to_detail(db: Session, unit: SerializedUnit) -> dict[str, Any]:
     return body
 
 
+def held_units(db: Session, technician_employee_id: str) -> list[SerializedUnit]:
+    """Unit yang sedang dipegang teknisi (`WITH_TECHNICIAN`); unit `INSTALLED`, `RETURNED`, dan lainnya tidak dihitung."""
+    return (
+        db.query(SerializedUnit)
+        .filter(SerializedUnit.technician_employee_id == technician_employee_id, SerializedUnit.status == "WITH_TECHNICIAN")
+        .order_by(SerializedUnit.received_at, SerializedUnit.serial_number)
+        .all()
+    )
+
+
+def held_count(db: Session, technician_employee_id: str) -> int:
+    return (
+        db.query(SerializedUnit)
+        .filter(SerializedUnit.technician_employee_id == technician_employee_id, SerializedUnit.status == "WITH_TECHNICIAN")
+        .count()
+    )
+
+
+def technician_holdings(db: Session, technician_employee_id: str) -> dict[str, Any]:
+    units = held_units(db, technician_employee_id)
+    return {
+        "employee_id": technician_employee_id,
+        "count": len(units),
+        "limit": TECHNICIAN_UNIT_LIMIT,
+        "units": [to_summary(unit) for unit in units],
+    }
+
+
 # ---------------------------------------------------------------------------- perubahan status
 
 
+_log_clock_lock = threading.Lock()
+_last_log_ns = 0
+
+
 def log_id() -> str:
-    """Kunci baris riwayat sepanjang 36 karakter, naik menurut waktu (20 digit ns + 16 hex acak)."""
-    return f"{time.time_ns():020d}{uuid.uuid4().hex[:16]}"
+    """Kunci baris riwayat sepanjang 36 karakter, naik ketat menurut waktu (20 digit ns + 16 hex acak).
+
+    Resolusi `time.time_ns()` bisa kasar (sekitar 15 ms di Windows), sehingga dua panggilan berturut-turut
+    dapat mengembalikan angka yang sama dan urutan riwayat jatuh ke bagian acak. Karena itu bagian waktu
+    dipaksa naik minimal 1 ns dari kunci sebelumnya dalam proses ini."""
+    global _last_log_ns
+    with _log_clock_lock:
+        _last_log_ns = max(time.time_ns(), _last_log_ns + 1)
+        stamp = _last_log_ns
+    return f"{stamp:020d}{uuid.uuid4().hex[:16]}"
 
 
 def _log(db: Session, unit: SerializedUnit, from_status: str | None, to_status: str, ref: str | None, by: str) -> None:
@@ -258,6 +300,14 @@ class AssetService:
                     409,
                     {"serial_number": unit.serial_number, "status": unit.status},
                 )
+        current = held_count(db, technician_employee_id)
+        if current + len(units) > TECHNICIAN_UNIT_LIMIT:
+            raise ScmError(
+                "TECHNICIAN_LIMIT_EXCEEDED",
+                f"Teknisi {technician_employee_id} akan memegang lebih dari {TECHNICIAN_UNIT_LIMIT} unit",
+                409,
+                {"current": current, "requested": len(units), "limit": TECHNICIAN_UNIT_LIMIT},
+            )
         for unit in units:
             _move(db, unit, "WITH_TECHNICIAN", stock_request_no, technician_employee_id)
             unit.technician_employee_id = technician_employee_id
@@ -294,6 +344,8 @@ class AssetService:
     ) -> list[str]:
         """Pilih `qty` unit `IN_STOCK` tertua di gudang asal dan tandai dalam perjalanan (`stock_request_no`
         diisi `transfer_no`, status tetap `IN_STOCK`). Unit itu tidak bisa direservasi sampai `receive_units`."""
+        if not isinstance(qty, int) or isinstance(qty, bool) or qty <= 0:
+            raise ScmError("INVALID_QUANTITY", "Jumlah harus bilangan bulat lebih dari 0", 422, {"qty": qty})
         candidates = (
             db.query(SerializedUnit)
             .filter(
@@ -374,6 +426,49 @@ def inspect_unit(db: Session, serial_number: str, result: str, notes: str | None
         unit.serial_number,
         {"result": result, "notes": notes, "to_status": target},
         correlation_id,
+    )
+    db.flush()
+    return to_detail(db, unit)
+
+
+# ---------------------------------------------------------------------------- unit hilang dan hapus buku (SCM-C-05)
+
+
+def mark_lost(db: Session, serial_number: str, reason: str, actor: Actor, correlation_id: str | None = None) -> dict[str, Any]:
+    """`WITH_TECHNICIAN` atau `INSTALLED` -> `LOST`. Unit itu sudah keluar dari saldo gudang saat dikeluarkan,
+    jadi saldo tidak berubah dan unit `LOST` tidak pernah masuk stok tersedia."""
+    unit = get_unit(db, serial_number, for_update=True)
+    from_status = unit.status
+    _move(db, unit, "LOST", unit.installed_ticket_code or unit.stock_request_no, _actor_id(actor))
+    audit.record(
+        db, actor, "UNIT_MARKED_LOST", "SerializedUnit", unit.serial_number,
+        {"reason": reason, "from_status": from_status, "technician_employee_id": unit.technician_employee_id},
+        correlation_id,
+    )
+    db.flush()
+    return to_detail(db, unit)
+
+
+def write_off(db: Session, serial_number: str, reason: str, actor: Actor, correlation_id: str | None = None) -> dict[str, Any]:
+    """`FAULTY` atau `LOST` -> `WRITTEN_OFF` (status akhir). Unit `FAULTY` ada di saldo rusak gudang, jadi
+    saldo fisik dan rusaknya turun lewat `ledger.write_off`; unit `LOST` sudah tidak ada di saldo."""
+    unit = get_unit(db, serial_number, for_update=True)
+    from_status = unit.status
+    _move(db, unit, "WRITTEN_OFF", unit.stock_request_no, _actor_id(actor))  # 409 INVALID_TRANSITION bila bukan FAULTY/LOST
+    if from_status == "FAULTY":
+        ledger.write_off(
+            db,
+            warehouse_code=unit.warehouse_code,
+            item_sku=unit.item_sku,
+            qty=1,
+            ref_type=REF_TYPE,
+            ref_no=unit.serial_number,
+            correlation_id=correlation_id,
+            actor=actor,
+        )
+    audit.record(
+        db, actor, "UNIT_WRITTEN_OFF", "SerializedUnit", unit.serial_number,
+        {"reason": reason, "from_status": from_status}, correlation_id,
     )
     db.flush()
     return to_detail(db, unit)

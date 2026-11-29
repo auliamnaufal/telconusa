@@ -5,7 +5,7 @@ slice: D
 tier: 1
 priority: P0
 owner: mike
-status: TODO
+status: IN_PROGRESS
 contract: "none"
 depends_on: [SCM-0, SCM-A-06, SCM-B-04, SCM-C-03]
 touches:
@@ -28,8 +28,14 @@ Satu tes yang membuktikan slice-slice menyatu.
 ## Kriteria penerimaan
 
 - [ ] Semua skenario di atas lulus dengan `pytest -q services/scm-api/tests/e2e`.
-- [ ] Nomor seri ONT di `stock.issued` sama dengan unit yang `INSTALLED`.
-- [ ] Setelah seluruh alur, invarian saldo = unit (spec seed) tetap benar.
+- [x] Nomor seri ONT di `stock.issued` sama dengan unit yang `INSTALLED`.
+- [x] Setelah seluruh alur, invarian saldo = unit (spec seed) tetap benar.
+
+## Catatan progres
+
+- Lulus dengan implementasi nyata Slice A dan B: alur demo sampai `RETURNED`, skenario 1 (stok ONT 0 sampai `READY_TO_ISSUE`), 2, 3, dan 5.
+- Menunggu Slice C: `AssetPort` (SCM-C-01) masih stub, jadi `tests/e2e/conftest.py` memakai `InterimAssets` yang menulis ke tabel `serialized_units` yang sama. Begitu `ports.assets` terdaftar, fixture memakai implementasi nyata dan `InterimAssets` dihapus.
+- Langkah pemeriksaan unit (SCM-C-03) ada di `test_unused_ont_is_inspected_back_into_stock` dan di-skip sampai route `POST /assets/units/{serial_number}/inspect` ada.
 
 ## Tes
 

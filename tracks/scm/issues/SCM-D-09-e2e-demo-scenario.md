@@ -5,7 +5,7 @@ slice: D
 tier: 1
 priority: P0
 owner: mike
-status: IN_PROGRESS
+status: DONE
 contract: "none"
 depends_on: [SCM-0, SCM-A-06, SCM-B-04, SCM-C-03]
 touches:
@@ -27,15 +27,15 @@ Satu tes yang membuktikan slice-slice menyatu.
 
 ## Kriteria penerimaan
 
-- [ ] Semua skenario di atas lulus dengan `pytest -q services/scm-api/tests/e2e`.
+- [x] Semua skenario di atas lulus dengan `pytest -q services/scm-api/tests/e2e`.
 - [x] Nomor seri ONT di `stock.issued` sama dengan unit yang `INSTALLED`.
 - [x] Setelah seluruh alur, invarian saldo = unit (spec seed) tetap benar.
 
 ## Catatan progres
 
-- Lulus dengan implementasi nyata Slice A dan B: alur demo sampai `RETURNED`, skenario 1 (stok ONT 0 sampai `READY_TO_ISSUE`), 2, 3, dan 5.
-- Menunggu Slice C: `AssetPort` (SCM-C-01) masih stub, jadi `tests/e2e/conftest.py` memakai `InterimAssets` yang menulis ke tabel `serialized_units` yang sama. Begitu `ports.assets` terdaftar, fixture memakai implementasi nyata dan `InterimAssets` dihapus.
-- Langkah pemeriksaan unit (SCM-C-03) ada di `test_unused_ont_is_inspected_back_into_stock` dan di-skip sampai route `POST /assets/units/{serial_number}/inspect` ada.
+- Semua port memakai implementasi nyata: Slice A, Slice B (`scm/SCM-B-procurement`), dan Slice C (`review/scm-c-patches`) di-merge ke branch ini. `InterimAssets` sudah dihapus.
+- Langkah pemeriksaan unit (`test_unused_ont_is_inspected_back_into_stock`) tidak lagi di-skip dan lulus lewat `POST /assets/units/{serial_number}/inspect`.
+- Branch ini membawa commit Slice B dan C; status `DONE` berlaku saat keduanya masuk `feat/scm-spec`.
 
 ## Tes
 
@@ -43,6 +43,6 @@ Satu tes yang membuktikan slice-slice menyatu.
 
 ## Selesai bila
 
-- [ ] Semua kriteria di atas terpenuhi dan tes issue ini lulus (`pytest -q services/scm-api/tests`).
-- [ ] Hanya berkas di `touches` yang berubah, selain baris `status` issue ini dan baris kontrak terkait di `tracks/scm.md`.
-- [ ] `status` issue ini diubah menjadi `DONE` di PR yang sama.
+- [x] Semua kriteria di atas terpenuhi dan tes issue ini lulus (`pytest -q services/scm-api/tests`).
+- [x] Hanya berkas di `touches` yang berubah, selain baris `status` issue ini dan baris kontrak terkait di `tracks/scm.md`.
+- [x] `status` issue ini diubah menjadi `DONE` di PR yang sama.

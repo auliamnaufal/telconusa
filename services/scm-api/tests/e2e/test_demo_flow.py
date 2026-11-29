@@ -3,19 +3,12 @@
 `ticket.created` -> `READY_TO_ISSUE` -> `ticket.assigned` -> issue -> `ticket.items_reported`
 -> `RETURNED` -> pemeriksaan unit.
 """
-import pytest
-
 from app.assets.models import SerializedUnit
 from app.core import ledger
-from app.main import app
 
 from e2e_support import assert_balances_match_units, request_of, unit
 
 ISSUE_BODY = {"lines": [{"item_sku": "ONT-01", "qty": 1}, {"item_sku": "CBL-FO", "qty": 50}]}
-
-
-def _inspect_route_exists() -> bool:
-    return any(getattr(route, "path", "") == "/api/v1/assets/units/{serial_number}/inspect" for route in app.routes)
 
 
 def _issue(client, auth, stock_request_no):
@@ -88,7 +81,6 @@ def test_installation_ticket_runs_from_created_to_returned(
     assert_balances_match_units(seeded_db)
 
 
-@pytest.mark.skipif(not _inspect_route_exists(), reason="Pemeriksaan unit retur menunggu SCM-C-03")
 def test_unused_ont_is_inspected_back_into_stock(client, auth, send, open_ticket, seeded_db):
     request = open_ticket("TKT-000902")
     issued = _issue(client, auth, request.stock_request_no)

@@ -1,7 +1,7 @@
 ---
 track: scm
 owner_team: Kelompok SCM
-updated: '2026-11-27'
+updated: '2026-11-29'
 folders: [apps/scm-web, services/scm-api]
 owns:
 - {entity: Item, id_format: SKU}
@@ -21,7 +21,7 @@ provides:
   - {id: 'POST /api/v1/stock-requests/{stock_request_no}/issue', status: LIVE, since: '2026-11-26', test: services/scm-api/tests/stock/test_issue.py}
   - {id: 'POST /api/v1/stock-requests/{stock_request_no}/issue-extra', status: LIVE, since: '2026-11-26', test: services/scm-api/tests/stock/test_issue_extra.py}
   - {id: 'POST /api/v1/stock-requests/{stock_request_no}/flag-damaged', status: LIVE, since: '2026-11-26', test: services/scm-api/tests/stock/test_flag_damaged.py}
-  - {id: POST /api/v1/purchase-orders, status: MOCKED, since: '2026-11-25'}
+  - {id: POST /api/v1/purchase-orders, status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_approval.py}
   - {id: GET /api/v1/dashboard/summary, status: LIVE, since: '2026-11-27', test: services/scm-api/tests/catalog/test_dashboard.py}
   - {id: 'POST /api/v1/stock-requests/{stock_request_no}/cancel', status: LIVE, since: '2026-11-27', test: services/scm-api/tests/stock/test_cancel_expiry.py}
   - {id: GET /api/v1/stock/balances, status: LIVE, since: '2026-11-27', test: services/scm-api/tests/catalog/test_stock_api.py}
@@ -38,17 +38,17 @@ provides:
   - {id: POST /api/v1/transfers, status: LIVE, since: '2026-11-27', test: services/scm-api/tests/catalog/test_transfer.py}
   - {id: 'POST /api/v1/transfers/{transfer_no}/dispatch', status: LIVE, since: '2026-11-27', test: services/scm-api/tests/catalog/test_transfer.py}
   - {id: 'POST /api/v1/transfers/{transfer_no}/receive', status: LIVE, since: '2026-11-27', test: services/scm-api/tests/catalog/test_transfer.py}
-  - {id: GET /api/v1/assets/units, status: MOCKED, since: '2026-11-27'}
-  - {id: 'GET /api/v1/assets/units/{serial_number}', status: MOCKED, since: '2026-11-27'}
-  - {id: 'POST /api/v1/assets/units/{serial_number}/inspect', status: MOCKED, since: '2026-11-27'}
-  - {id: GET /api/v1/purchase-requests, status: MOCKED, since: '2026-11-27'}
-  - {id: 'GET /api/v1/purchase-requests/{purchase_request_no}', status: MOCKED, since: '2026-11-27'}
-  - {id: 'POST /api/v1/purchase-requests/{purchase_request_no}/create-po', status: MOCKED, since: '2026-11-27'}
-  - {id: GET /api/v1/purchase-orders, status: MOCKED, since: '2026-11-27'}
-  - {id: 'GET /api/v1/purchase-orders/{po_no}', status: MOCKED, since: '2026-11-27'}
-  - {id: 'POST /api/v1/purchase-orders/{po_no}/approve', status: MOCKED, since: '2026-11-27'}
-  - {id: 'POST /api/v1/purchase-orders/{po_no}/reject', status: MOCKED, since: '2026-11-27'}
-  - {id: 'POST /api/v1/purchase-orders/{po_no}/receipts', status: MOCKED, since: '2026-11-27'}
+  - {id: GET /api/v1/assets/units, status: LIVE, since: '2026-11-29', test: services/scm-api/tests/assets/test_asset_read.py}
+  - {id: 'GET /api/v1/assets/units/{serial_number}', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/assets/test_asset_read.py}
+  - {id: 'POST /api/v1/assets/units/{serial_number}/inspect', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/assets/test_inspect.py}
+  - {id: GET /api/v1/purchase-requests, status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_purchase_request.py}
+  - {id: 'GET /api/v1/purchase-requests/{purchase_request_no}', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_purchase_request.py}
+  - {id: 'POST /api/v1/purchase-requests/{purchase_request_no}/create-po', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_create_po.py}
+  - {id: GET /api/v1/purchase-orders, status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_approval.py}
+  - {id: 'GET /api/v1/purchase-orders/{po_no}', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_approval.py}
+  - {id: 'POST /api/v1/purchase-orders/{po_no}/approve', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_approval.py}
+  - {id: 'POST /api/v1/purchase-orders/{po_no}/reject', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_approval.py}
+  - {id: 'POST /api/v1/purchase-orders/{po_no}/receipts', status: LIVE, since: '2026-11-29', test: services/scm-api/tests/procurement/test_goods_receipt.py}
   events:
   - {id: stockrequest.ready, status: LIVE, since: '2026-11-26', test: services/scm-api/tests/stock/test_ticket_created.py}
   - {id: stockrequest.pending, status: LIVE, since: '2026-11-26', test: services/scm-api/tests/stock/test_ticket_created.py}

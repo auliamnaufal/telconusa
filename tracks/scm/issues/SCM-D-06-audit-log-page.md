@@ -31,6 +31,7 @@ Jejak audit pembatalan, persetujuan, pemeriksaan, hapus buku.
 ## Kriteria penerimaan
 
 - [ ] Setelah pembatalan permintaan, persetujuan PO, dan pemeriksaan unit, tiap aksi muncul di audit dengan pelaku dan `correlation_id`.
+  - Pembatalan dan persetujuan/penolakan PO sudah diuji di `tests/catalog/test_audit_logs.py`; pemeriksaan unit menunggu SCM-C-03.
 - [x] Role lain mendapat `403`.
 
 ## Tes

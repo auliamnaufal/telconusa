@@ -1,13 +1,15 @@
 """SCM-D-06: API audit log.
 
-Persetujuan PO (SCM-B-03) dan pemeriksaan unit (SCM-C-03) belum dibuat; tes untuk keduanya ditambahkan
-setelah issue tersebut selesai.
+Pemeriksaan unit (SCM-C-03) belum dibuat; tesnya ditambahkan setelah issue itu selesai.
 """
+import json
 from datetime import datetime
 
+import httpx
 import pytest
 
 from app.core.models import AuditLog
+from app.procurement import finance_client
 from app.stock.models import StockRequest
 
 
@@ -54,6 +56,41 @@ def test_cancel_appears_with_actor_and_correlation_id(client, auth, ready_reques
     assert cancel[0]["correlation_id"] == "TKT-000321"
     assert cancel[0]["detail"] == {"reason": "Pelanggan batal"}
     assert cancel[0]["at"].endswith("+07:00")
+
+
+@pytest.fixture
+def finance_approves(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        return httpx.Response(
+            200, json={"cost_center_code": body["cost_center_code"], "requested": body["amount"], "remaining": 215_000_000, "approved": True}
+        )
+
+    monkeypatch.setattr(finance_client, "transport", httpx.MockTransport(handler))
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_po_decision_appears_with_actor_and_correlation_id(client, auth, seeded_db, finance_approves, decision):
+    created = client.post(
+        "/api/v1/purchase-orders", json={"vendor_code": "VEN-0001", "item_sku": "ONT-01", "qty": 2},
+        headers=auth("PROCUREMENT_STAFF", sub="EMP-0021"),
+    )
+    assert created.status_code == 201, created.text
+    po_no = created.json()["po_no"]
+
+    response = client.post(
+        f"/api/v1/purchase-orders/{po_no}/{decision}", json={"comment": "Cek vendor"}, headers=auth("SCM_MANAGER", sub="EMP-0020")
+    )
+    assert response.status_code == 200, response.text
+
+    rows = _logs(client, auth, f"?entity=PurchaseOrder&entity_id={po_no}").json()
+    decided = [row for row in rows if row["action"] == f"purchase_order.{decision}"]
+    assert len(decided) == 1
+    assert (decided[0]["actor"], decided[0]["role"]) == ("EMP-0020", "SCM_MANAGER")
+    assert decided[0]["correlation_id"] == po_no
+    assert decided[0]["detail"]["comment"] == "Cek vendor"
+    assert decided[0]["detail"]["status"] == ("APPROVED" if decision == "approve" else "REJECTED")
+    assert any(row["action"] == "purchase_order.create" and row["actor"] == "EMP-0021" for row in rows)
 
 
 def test_catalog_writes_carry_request_correlation_id(client, auth, seeded_db):

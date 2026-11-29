@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { AssetList } from "@/features/assets/AssetList";
 
 export default function Page() {
-  return <PlaceholderPage title="Aset ONT" issue="SCM-C-04" />;
+  return <AssetList />;
 }

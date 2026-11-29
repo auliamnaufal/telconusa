@@ -56,12 +56,12 @@ Aturan `depends_on`: hanya Slice 0 atau issue sebelumnya di slice yang sama. Sat
 
 | Issue | Judul | Tier | Prioritas | Status | Owner |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [SCM-C-01](SCM-C-01-asset-port-implementation.md) | Implementasi `AssetPort` dan riwayat status unit | 1 | P0 | TODO | sam |
-| [SCM-C-02](SCM-C-02-asset-read-api.md) | Daftar dan detail unit ONT | 1 | P1 | TODO | sam |
-| [SCM-C-03](SCM-C-03-inspect-returned-unit.md) | Pemeriksaan unit retur | 1 | P0 | TODO | sam |
-| [SCM-C-04](SCM-C-04-web-assets.md) | Layar register aset ONT | 1 | P1 | TODO | sam |
-| [SCM-C-05](SCM-C-05-lost-and-write-off.md) | Unit hilang dan hapus buku | 2 | P2 | TODO | sam |
-| [SCM-C-06](SCM-C-06-technician-holding-cap.md) | Batas 10 ONT per teknisi dan tampilan kepemilikan | 2 | P2 | TODO | sam |
+| [SCM-C-01](SCM-C-01-asset-port-implementation.md) | Implementasi `AssetPort` dan riwayat status unit | 1 | P0 | REVIEW | sam |
+| [SCM-C-02](SCM-C-02-asset-read-api.md) | Daftar dan detail unit ONT | 1 | P1 | REVIEW | sam |
+| [SCM-C-03](SCM-C-03-inspect-returned-unit.md) | Pemeriksaan unit retur | 1 | P0 | REVIEW | sam |
+| [SCM-C-04](SCM-C-04-web-assets.md) | Layar register aset ONT | 1 | P1 | REVIEW | sam |
+| [SCM-C-05](SCM-C-05-lost-and-write-off.md) | Unit hilang dan hapus buku | 2 | P2 | REVIEW | sam |
+| [SCM-C-06](SCM-C-06-technician-holding-cap.md) | Batas 10 ONT per teknisi dan tampilan kepemilikan | 2 | P2 | REVIEW | sam |
 
 ## Slice D: data master, API stok, dashboard, integrasi
 

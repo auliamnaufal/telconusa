@@ -5,7 +5,7 @@ slice: C
 tier: 2
 priority: P2
 owner: sam
-status: TODO
+status: REVIEW
 contract: "DRAFT (`mark-lost`, `write-off`)"
 depends_on: [SCM-0, SCM-C-03]
 touches:

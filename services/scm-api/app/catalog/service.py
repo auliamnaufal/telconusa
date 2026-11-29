@@ -15,6 +15,7 @@ from app.core import audit, clock, ledger, machines
 from app.core.auth import Actor
 from app.core.codes import new_transfer_no, new_vendor_code
 from app.core.errors import ScmError
+from app.core.ports import ports
 from app.core.models import AuditLog, InventoryBalance, Item, Vendor, Warehouse
 from app.procurement.models import PurchaseOrder
 from app.stock.models import StockRequest
@@ -443,15 +444,6 @@ def create_transfer(
     unknown = [sku for sku in skus if sku not in items]
     if unknown:
         raise ScmError("ITEM_NOT_FOUND", "Barang tidak dikenal", 422, {"item_skus": unknown})
-    serialized = [sku for sku in skus if items[sku].is_serialized]
-    if serialized:
-        # AssetPort belum punya operasi memindahkan unit antar-gudang; tanpa itu riwayat unit tidak bisa dijaga.
-        raise ScmError(
-            "SERIAL_TRANSFER_NOT_SUPPORTED",
-            "Transfer barang bernomor seri menunggu operasi pindah gudang di AssetPort (Slice C)",
-            422,
-            {"item_skus": serialized},
-        )
 
     transfer = Transfer(
         transfer_no=new_transfer_no(db),
@@ -469,15 +461,28 @@ def create_transfer(
     return result
 
 
+def _serialized_skus(db: Session, transfer: Transfer) -> set[str]:
+    skus = [line.item_sku for line in transfer.lines]
+    return {item.sku for item in db.query(Item).filter(Item.sku.in_(skus), Item.is_serialized.is_(True))}
+
+
 def dispatch_transfer(db: Session, transfer_no: str, actor: Actor, correlation_id: str | None = None) -> dict[str, Any]:
-    """Barang keluar dari gudang asal; saldo tujuan belum berubah."""
+    """Barang keluar dari gudang asal; saldo tujuan belum berubah. Unit serial ditandai dalam perjalanan lewat
+    `AssetPort` dan nomor serinya disimpan di baris transfer."""
     transfer = get_transfer(db, transfer_no, for_update=True)
     machines.TRANSFER.assert_transition(transfer.status, "IN_TRANSIT")
+    serialized = _serialized_skus(db, transfer)
     for line in transfer.lines:
         ledger.issue_extra(
             db, warehouse_code=transfer.from_warehouse_code, item_sku=line.item_sku, qty=line.qty,
             ref_type=TRANSFER_REF, ref_no=transfer_no, correlation_id=correlation_id, actor=actor,
         )
+        if line.item_sku in serialized:
+            serials = ports.assets.dispatch_units(
+                db, item_sku=line.item_sku, from_warehouse_code=transfer.from_warehouse_code, qty=line.qty,
+                transfer_no=transfer_no,
+            )
+            line.serial_numbers = json.dumps(serials)
     transfer.status = "IN_TRANSIT"
     transfer.dispatched_by = actor.sub
     transfer.dispatched_at = clock.utcnow()
@@ -495,6 +500,8 @@ def receive_transfer(db: Session, transfer_no: str, actor: Actor, correlation_id
             db, warehouse_code=transfer.to_warehouse_code, item_sku=line.item_sku, qty=line.qty,
             ref_type=TRANSFER_REF, ref_no=transfer_no, correlation_id=correlation_id, actor=actor,
         )
+    if _serialized_skus(db, transfer):
+        ports.assets.receive_units(db, transfer_no=transfer_no, to_warehouse_code=transfer.to_warehouse_code)
     transfer.status = "RECEIVED"
     transfer.received_by = actor.sub
     transfer.received_at = clock.utcnow()

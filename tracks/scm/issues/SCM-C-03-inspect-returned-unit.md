@@ -5,7 +5,7 @@ slice: C
 tier: 1
 priority: P0
 owner: sam
-status: TODO
+status: REVIEW
 contract: "DRAFT (`POST …/inspect`)"
 depends_on: [SCM-0, SCM-C-01]
 touches:

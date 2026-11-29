@@ -5,7 +5,7 @@ slice: C
 tier: 1
 priority: P1
 owner: sam
-status: TODO
+status: REVIEW
 contract: "DRAFT (`GET /assets/units`, `…/{serial}`)"
 depends_on: [SCM-0, SCM-C-01]
 touches:

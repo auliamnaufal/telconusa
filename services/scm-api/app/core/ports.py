@@ -85,6 +85,17 @@ class AssetPort(Protocol):
         """Tandai unit `FAULTY`."""
         ...
 
+    def dispatch_units(
+        self, db: Session, *, item_sku: str, from_warehouse_code: str, qty: int, transfer_no: str
+    ) -> list[str]:
+        """Transfer antar-gudang (SCM-D-10): pilih `qty` unit `IN_STOCK` tertua di gudang asal dan tandai dalam
+        perjalanan; kurang dari `qty` -> INSUFFICIENT_STOCK tanpa perubahan. Kembalikan nomor serinya."""
+        ...
+
+    def receive_units(self, db: Session, *, transfer_no: str, to_warehouse_code: str) -> list[str]:
+        """Pindahkan unit transfer itu ke gudang tujuan (status tetap `IN_STOCK`); kembalikan nomor serinya."""
+        ...
+
 
 class StockRequestPort(Protocol):
     """Diimplementasikan Slice A (SCM-A-09)."""

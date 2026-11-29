@@ -37,3 +37,14 @@ export interface UnitFilters {
 export const INSPECT_ROLES = ["SCM_MANAGER", "WAREHOUSE_STAFF"];
 export const UNIT_STATUSES: UnitStatus[] = ["IN_STOCK", "RESERVED", "WITH_TECHNICIAN", "INSTALLED", "RETURNED", "FAULTY", "LOST", "WRITTEN_OFF"];
 export const WAREHOUSES = ["WH-BKS", "WH-BDG", "WH-SBY"];
+
+export interface TechnicianHoldings {
+  employee_id: string;
+  count: number;
+  limit: number;
+  units: UnitSummary[];
+}
+
+// Tandai hilang: peran gudang; hapus buku: hanya Manajer SCM (spec bagian 5.2).
+export const MARK_LOST_ROLES = ["SCM_MANAGER", "WAREHOUSE_STAFF"];
+export const WRITE_OFF_ROLES = ["SCM_MANAGER"];

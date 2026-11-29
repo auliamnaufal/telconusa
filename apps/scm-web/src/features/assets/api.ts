@@ -1,5 +1,5 @@
 import { api, newIdempotencyKey } from "@/lib/api";
-import type { UnitDetail, UnitFilters, UnitSummary } from "./types";
+import type { TechnicianHoldings, UnitDetail, UnitFilters, UnitSummary } from "./types";
 
 const BASE = "/api/v1/assets/units";
 
@@ -24,4 +24,24 @@ export function inspectUnit(serial: string, result: "GOOD" | "FAULTY", notes: st
     body: { result, notes: notes.trim() || null },
     idempotencyKey: key,
   });
+}
+
+export function markLost(serial: string, reason: string, key: string) {
+  return api<UnitDetail>(`${BASE}/${encodeURIComponent(serial)}/mark-lost`, {
+    method: "POST",
+    body: { reason: reason.trim() },
+    idempotencyKey: key,
+  });
+}
+
+export function writeOff(serial: string, reason: string, key: string) {
+  return api<UnitDetail>(`${BASE}/${encodeURIComponent(serial)}/write-off`, {
+    method: "POST",
+    body: { reason: reason.trim() },
+    idempotencyKey: key,
+  });
+}
+
+export function getTechnicianHoldings(employeeId: string, signal?: AbortSignal): Promise<TechnicianHoldings> {
+  return api<TechnicianHoldings>(`/api/v1/assets/technicians/${encodeURIComponent(employeeId)}`, { signal });
 }

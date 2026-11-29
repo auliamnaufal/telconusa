@@ -8,8 +8,15 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/Toast";
 import { getAuth } from "@/lib/auth";
 import { ActionModal } from "../stock-requests/ActionModal";
-import { getUnit, inspectUnit, newIdempotencyKey } from "./api";
-import { INSPECT_ROLES, type UnitDetail } from "./types";
+import { getUnit, inspectUnit, markLost, newIdempotencyKey, writeOff } from "./api";
+import { INSPECT_ROLES, MARK_LOST_ROLES, WRITE_OFF_ROLES, type UnitDetail } from "./types";
+
+type ReasonAction = "mark-lost" | "write-off";
+
+const REASON_ACTIONS: Record<ReasonAction, { title: string; submit: string; done: string; call: typeof markLost }> = {
+  "mark-lost": { title: "Tandai hilang", submit: "Tandai hilang", done: "Unit ditandai hilang", call: markLost },
+  "write-off": { title: "Hapus buku", submit: "Hapus buku", done: "Unit dihapus buku", call: writeOff },
+};
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-";
@@ -60,12 +67,52 @@ function InspectDialog({ unit, onClose, onDone }: { unit: UnitDetail; onClose: (
   );
 }
 
+function ReasonDialog({ unit, action, onClose, onDone }: { unit: UnitDetail; action: ReasonAction; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const key = useRef(newIdempotencyKey());
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(false);
+  const config = REASON_ACTIONS[action];
+
+  async function submit() {
+    setLoading(true);
+    try {
+      await config.call(unit.serial_number, reason, key.current);
+      toast.success(config.done);
+      onDone();
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <ActionModal
+      title={`${config.title} ${unit.serial_number}`}
+      submitLabel={config.submit}
+      danger
+      loading={loading}
+      disabled={!reason.trim()}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <Field label="Alasan" hint="Wajib diisi">
+        <textarea className={inputClass} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Field>
+    </ActionModal>
+  );
+}
+
 export function AssetDetail({ serialNumber }: { serialNumber: string }) {
   const toast = useToast();
   const [unit, setUnit] = useState<UnitDetail | null>(null);
   const [inspecting, setInspecting] = useState(false);
+  const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null);
   const role = getAuth().user?.role ?? "";
   const canInspect = INSPECT_ROLES.includes(role);
+  const canMarkLost = MARK_LOST_ROLES.includes(role);
+  const canWriteOff = WRITE_OFF_ROLES.includes(role);
 
   const load = useCallback(() => {
     getUnit(serialNumber).then(setUnit).catch(toast.error);
@@ -85,6 +132,16 @@ export function AssetDetail({ serialNumber }: { serialNumber: string }) {
         <h1 className="font-mono-num text-2xl font-extrabold text-slate-900">{unit.serial_number}</h1>
         <StatusBadge status={unit.status} />
         {canInspect && unit.status === "RETURNED" && <Button onClick={() => setInspecting(true)}>Periksa</Button>}
+        {canMarkLost && (unit.status === "WITH_TECHNICIAN" || unit.status === "INSTALLED") && (
+          <Button variant="secondary" onClick={() => setReasonAction("mark-lost")}>
+            Tandai hilang
+          </Button>
+        )}
+        {canWriteOff && (unit.status === "FAULTY" || unit.status === "LOST") && (
+          <Button variant="danger" onClick={() => setReasonAction("write-off")}>
+            Hapus buku
+          </Button>
+        )}
       </div>
 
       <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
@@ -117,6 +174,17 @@ export function AssetDetail({ serialNumber }: { serialNumber: string }) {
           onClose={() => setInspecting(false)}
           onDone={() => {
             setInspecting(false);
+            load();
+          }}
+        />
+      )}
+      {reasonAction && (
+        <ReasonDialog
+          unit={unit}
+          action={reasonAction}
+          onClose={() => setReasonAction(null)}
+          onDone={() => {
+            setReasonAction(null);
             load();
           }}
         />

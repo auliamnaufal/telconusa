@@ -3,11 +3,11 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.assets import service
-from app.core.auth import ROLES_WAREHOUSE, Actor, require_scm_roles
+from app.core.auth import ROLES_MANAGER, ROLES_WAREHOUSE, Actor, require_scm_roles
 from app.core.idempotency import idempotency_key, run_idempotent
 from app.database import get_db
 
@@ -17,6 +17,10 @@ router = APIRouter(prefix="/api/v1", tags=["assets"])
 class InspectBody(BaseModel):
     result: Literal["GOOD", "FAULTY"]
     notes: str | None = None
+
+
+class ReasonBody(BaseModel):
+    reason: str = Field(min_length=1, max_length=500, pattern=r"\S")
 
 
 @router.get("/assets/units")
@@ -72,3 +76,50 @@ def inspect_unit(
         lambda: (200, service.inspect_unit(db, serial_number, body.result, body.notes, actor, correlation_id)),
     )
     return JSONResponse(content=payload, status_code=status)
+
+
+@router.post("/assets/units/{serial_number}/mark-lost")
+def mark_lost(
+    serial_number: str,
+    body: ReasonBody,
+    request: Request,
+    key: str | None = Depends(idempotency_key),
+    actor: Actor = Depends(require_scm_roles(*ROLES_WAREHOUSE)),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    correlation_id = request.headers.get("x-correlation-id")
+    status, payload = run_idempotent(
+        db,
+        key,
+        f"POST /api/v1/assets/units/{serial_number}/mark-lost",
+        lambda: (200, service.mark_lost(db, serial_number, body.reason, actor, correlation_id)),
+    )
+    return JSONResponse(content=payload, status_code=status)
+
+
+@router.post("/assets/units/{serial_number}/write-off")
+def write_off(
+    serial_number: str,
+    body: ReasonBody,
+    request: Request,
+    key: str | None = Depends(idempotency_key),
+    actor: Actor = Depends(require_scm_roles(*ROLES_MANAGER)),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    correlation_id = request.headers.get("x-correlation-id")
+    status, payload = run_idempotent(
+        db,
+        key,
+        f"POST /api/v1/assets/units/{serial_number}/write-off",
+        lambda: (200, service.write_off(db, serial_number, body.reason, actor, correlation_id)),
+    )
+    return JSONResponse(content=payload, status_code=status)
+
+
+@router.get("/assets/technicians/{employee_id}")
+def technician_holdings(
+    employee_id: str,
+    _: Actor = Depends(require_scm_roles()),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return service.technician_holdings(db, employee_id)

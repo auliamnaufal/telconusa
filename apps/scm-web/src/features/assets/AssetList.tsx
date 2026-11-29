@@ -7,10 +7,40 @@ import { DataTable, type Column } from "@/components/DataTable";
 import { inputClass } from "@/components/Field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/Toast";
-import { listUnits } from "./api";
-import { UNIT_STATUSES, WAREHOUSES, type UnitFilters, type UnitSummary } from "./types";
+import { getTechnicianHoldings, listUnits } from "./api";
+import { UNIT_STATUSES, WAREHOUSES, type TechnicianHoldings, type UnitFilters, type UnitSummary } from "./types";
 
 const LIMIT = 20;
+const EMPLOYEE_ID = /^EMP-\d{4,}$/;
+
+function HoldingsPanel({ employeeId }: { employeeId: string }) {
+  const toast = useToast();
+  const [holdings, setHoldings] = useState<TechnicianHoldings | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setHoldings(null);
+    getTechnicianHoldings(employeeId, controller.signal)
+      .then(setHoldings)
+      .catch((error) => {
+        if (error?.name !== "AbortError") toast.error(error);
+      });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employeeId]);
+
+  if (!holdings) return null;
+  const full = holdings.count >= holdings.limit;
+  return (
+    <div className={`mt-4 rounded-xl border px-4 py-3 text-sm ${full ? "border-rose-200 bg-rose-50 text-rose-900" : "border-slate-200 bg-white text-slate-700"}`}>
+      <span className="font-semibold">{holdings.employee_id}</span> memegang{" "}
+      <span className="font-mono-num font-semibold">
+        {holdings.count} dari {holdings.limit}
+      </span>{" "}
+      unit ONT (status WITH_TECHNICIAN).{full && " Batas tercapai: pengeluaran ONT berikutnya untuk teknisi ini akan ditolak."}
+    </div>
+  );
+}
 
 export function AssetList() {
   const router = useRouter();
@@ -100,6 +130,8 @@ export function AssetList() {
           />
         </label>
       </div>
+
+      {EMPLOYEE_ID.test(filters.technician_employee_id.trim()) && <HoldingsPanel employeeId={filters.technician_employee_id.trim()} />}
 
       <div className="mt-4">
         <DataTable

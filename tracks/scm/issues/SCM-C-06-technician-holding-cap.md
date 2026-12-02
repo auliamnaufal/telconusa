@@ -5,7 +5,7 @@ slice: C
 tier: 2
 priority: P2
 owner: sam
-status: TODO
+status: REVIEW
 contract: "DRAFT (`GET /assets/technicians/{employee_id}`)"
 depends_on: [SCM-0, SCM-C-01]
 touches:

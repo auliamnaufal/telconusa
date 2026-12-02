@@ -45,23 +45,23 @@ Aturan `depends_on`: hanya Slice 0 atau issue sebelumnya di slice yang sama. Sat
 
 | Issue | Judul | Tier | Prioritas | Status | Owner |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [SCM-B-01](SCM-B-01-purchase-request-and-budget-check.md) | PR, cek anggaran Finance, dan implementasi `ProcurementPort` | 1 | P0 | TODO | Makro |
-| [SCM-B-02](SCM-B-02-create-purchase-order.md) | Pembuatan PO dan daftar PO | 1 | P0 | TODO | Makro |
-| [SCM-B-03](SCM-B-03-po-approval-chain.md) | Persetujuan PO berjenjang | 1 | P0 | TODO | Makro |
-| [SCM-B-04](SCM-B-04-goods-receipt.md) | Penerimaan barang (GR) | 1 | P0 | TODO | Makro |
-| [SCM-B-05](SCM-B-05-web-procurement.md) | Layar pengadaan | 1 | P1 | TODO | Makro |
-| [SCM-B-06](SCM-B-06-po-quotes.md) | Tiga penawaran untuk PO di atas Rp50 juta | 2 | P2 | TODO | Makro |
+| [SCM-B-01](SCM-B-01-purchase-request-and-budget-check.md) | PR, cek anggaran Finance, dan implementasi `ProcurementPort` | 1 | P0 | REVIEW | Makro |
+| [SCM-B-02](SCM-B-02-create-purchase-order.md) | Pembuatan PO dan daftar PO | 1 | P0 | REVIEW | Makro |
+| [SCM-B-03](SCM-B-03-po-approval-chain.md) | Persetujuan PO berjenjang | 1 | P0 | REVIEW | Makro |
+| [SCM-B-04](SCM-B-04-goods-receipt.md) | Penerimaan barang (GR) | 1 | P0 | REVIEW | Makro |
+| [SCM-B-05](SCM-B-05-web-procurement.md) | Layar pengadaan | 1 | P1 | REVIEW | Makro |
+| [SCM-B-06](SCM-B-06-po-quotes.md) | Tiga penawaran untuk PO di atas Rp50 juta | 2 | P2 | REVIEW | Makro |
 
 ## Slice C: aset ONT dan retur
 
 | Issue | Judul | Tier | Prioritas | Status | Owner |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [SCM-C-01](SCM-C-01-asset-port-implementation.md) | Implementasi `AssetPort` dan riwayat status unit | 1 | P0 | TODO | sam |
-| [SCM-C-02](SCM-C-02-asset-read-api.md) | Daftar dan detail unit ONT | 1 | P1 | TODO | sam |
-| [SCM-C-03](SCM-C-03-inspect-returned-unit.md) | Pemeriksaan unit retur | 1 | P0 | TODO | sam |
-| [SCM-C-04](SCM-C-04-web-assets.md) | Layar register aset ONT | 1 | P1 | TODO | sam |
-| [SCM-C-05](SCM-C-05-lost-and-write-off.md) | Unit hilang dan hapus buku | 2 | P2 | TODO | sam |
-| [SCM-C-06](SCM-C-06-technician-holding-cap.md) | Batas 10 ONT per teknisi dan tampilan kepemilikan | 2 | P2 | TODO | sam |
+| [SCM-C-01](SCM-C-01-asset-port-implementation.md) | Implementasi `AssetPort` dan riwayat status unit | 1 | P0 | REVIEW | sam |
+| [SCM-C-02](SCM-C-02-asset-read-api.md) | Daftar dan detail unit ONT | 1 | P1 | REVIEW | sam |
+| [SCM-C-03](SCM-C-03-inspect-returned-unit.md) | Pemeriksaan unit retur | 1 | P0 | REVIEW | sam |
+| [SCM-C-04](SCM-C-04-web-assets.md) | Layar register aset ONT | 1 | P1 | REVIEW | sam |
+| [SCM-C-05](SCM-C-05-lost-and-write-off.md) | Unit hilang dan hapus buku | 2 | P2 | REVIEW | sam |
+| [SCM-C-06](SCM-C-06-technician-holding-cap.md) | Batas 10 ONT per teknisi dan tampilan kepemilikan | 2 | P2 | REVIEW | sam |
 
 ## Slice D: data master, API stok, dashboard, integrasi
 
@@ -72,11 +72,11 @@ Aturan `depends_on`: hanya Slice 0 atau issue sebelumnya di slice yang sama. Sat
 | [SCM-D-03](SCM-D-03-stock-availability-api.md) | API stok indikatif untuk CRM dan saldo per gudang | 1 | P0 | DONE | mike |
 | [SCM-D-04](SCM-D-04-dashboard-summary-api.md) | API ringkasan dashboard | 1 | P1 | DONE | mike |
 | [SCM-D-05](SCM-D-05-web-dashboard-stock-catalog.md) | Layar dashboard, stok, dan katalog | 1 | P1 | DONE | mike |
-| [SCM-D-06](SCM-D-06-audit-log-page.md) | Halaman dan API audit log | 2 | P2 | IN_PROGRESS | mike |
-| [SCM-D-07](SCM-D-07-status-and-demo-guide.md) | Status LIVE di `tracks/scm.md` dan panduan demo lokal | 1 | P1 | TODO | mike |
+| [SCM-D-06](SCM-D-06-audit-log-page.md) | Halaman dan API audit log | 2 | P2 | DONE | mike |
+| [SCM-D-07](SCM-D-07-status-and-demo-guide.md) | Status LIVE di `tracks/scm.md` dan panduan demo lokal | 1 | P1 | REVIEW | mike |
 | [SCM-D-08](SCM-D-08-contract-extension-pr.md) | PR kontrak bersama dari `contract-extension.md` | 1 | P1 | IN_PROGRESS | mike |
-| [SCM-D-09](SCM-D-09-e2e-demo-scenario.md) | Tes skenario demo end-to-end dan skenario gagal | 1 | P0 | TODO | mike |
-| [SCM-D-10](SCM-D-10-warehouse-transfer.md) | Transfer antar-gudang dengan konfirmasi terima | 2 | P2 | IN_PROGRESS | mike |
+| [SCM-D-09](SCM-D-09-e2e-demo-scenario.md) | Tes skenario demo end-to-end dan skenario gagal | 1 | P0 | DONE | mike |
+| [SCM-D-10](SCM-D-10-warehouse-transfer.md) | Transfer antar-gudang dengan konfirmasi terima | 2 | P2 | DONE | mike |
 
 ## Lanjutan (belum jadi issue)
 

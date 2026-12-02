@@ -21,7 +21,16 @@ export interface AuditFilters {
 }
 
 // Entitas yang dicatat `core.audit.record` saat ini.
-export const ENTITIES = ["StockRequest", "Item", "Vendor", "PackageKit"];
+export const ENTITIES = [
+  "StockRequest",
+  "PurchaseRequest",
+  "PurchaseOrder",
+  "SerializedUnit",
+  "Transfer",
+  "Item",
+  "Vendor",
+  "PackageKit",
+];
 
 export function listAuditLogs(filters: AuditFilters, signal?: AbortSignal): Promise<AuditLogEntry[]> {
   const query = new URLSearchParams({ page: String(filters.page), limit: String(filters.limit) });

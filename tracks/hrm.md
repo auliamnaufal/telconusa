@@ -81,7 +81,8 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 
 ## Requests
 
-_Belum ada. Tim lain menambah baris `- dari <track>, <tanggal>: <permintaan>` lewat PR._
+- dari scm, 2026-11-27: konfirmasi nama role `FINANCE_MANAGER` dan `DIRECTOR` di JWT agar keduanya bisa menyetujui PO di `scm-web`.
+- dari scm, 2026-12-02: tambahkan di seed HRM satu akun `PROCUREMENT_STAFF` dan satu akun `WAREHOUSE_STAFF` (departemen `DEP-SCM`). Saat ini hanya ada `scm.manager` (SCM_MANAGER), sedangkan pembuat PO tidak boleh menyetujui PO-nya sendiri, jadi demo pengadaan dan penerimaan barang (`tracks/scm/demo.md`) butuh akun kedua.
 
 ## Decisions
 

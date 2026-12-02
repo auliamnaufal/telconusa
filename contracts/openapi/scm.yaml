@@ -1748,7 +1748,7 @@ paths:
       - SCM_MANAGER
       - WAREHOUSE_STAFF
       x-consumers: []
-      description: Menerima Idempotency-Key. 422 SAME_WAREHOUSE, ITEM_NOT_FOUND, WAREHOUSE_NOT_FOUND, SERIAL_TRANSFER_NOT_SUPPORTED.
+      description: Menerima Idempotency-Key. 422 SAME_WAREHOUSE, ITEM_NOT_FOUND, WAREHOUSE_NOT_FOUND. Barang serial (ONT) boleh ditransfer; unitnya dipilih otomatis saat dispatch.
       requestBody:
         required: true
         content:
@@ -1873,7 +1873,7 @@ paths:
       - SCM_MANAGER
       - WAREHOUSE_STAFF
       x-consumers: []
-      description: Menerima Idempotency-Key. 409 INSUFFICIENT_STOCK atau INVALID_TRANSITION.
+      description: Menerima Idempotency-Key. 409 INSUFFICIENT_STOCK (termasuk unit serial bebas di gudang asal kurang) atau INVALID_TRANSITION.
       parameters:
       - name: transfer_no
         in: path

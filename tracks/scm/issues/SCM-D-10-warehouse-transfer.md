@@ -35,7 +35,7 @@ Stok di cabang bertambah setelah penerimaan dikonfirmasi, bukan saat barang meni
 
 ## Catatan
 
-- Untuk `SCM-D-08`/kontrak: deskripsi `POST /transfers` di `contracts/openapi/scm.yaml` masih menyebut `SERIAL_TRANSFER_NOT_SUPPORTED`; kode itu sudah tidak dipakai. Dispatch barang serial bisa menjawab `409 INSUFFICIENT_STOCK` bila unit bebas di gudang asal kurang.
+- Kontrak sudah disesuaikan di `SCM-D-08`: `POST /transfers` tidak lagi menyebut `SERIAL_TRANSFER_NOT_SUPPORTED`, dan `POST /transfers/{transfer_no}/dispatch` menyebut `409 INSUFFICIENT_STOCK` bila unit serial bebas di gudang asal kurang.
 
 ## Tes
 

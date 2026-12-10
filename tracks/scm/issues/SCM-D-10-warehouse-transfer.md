@@ -5,7 +5,7 @@ slice: D
 tier: 2
 priority: P2
 owner: mike
-status: TODO
+status: DONE
 contract: "DRAFT (`/transfers`, event `shipment.delivered` belum diterbitkan)"
 depends_on: [SCM-0]
 touches:
@@ -28,9 +28,14 @@ Stok di cabang bertambah setelah penerimaan dikonfirmasi, bukan saat barang meni
 
 ## Kriteria penerimaan
 
-- [ ] Setelah dispatch, saldo asal turun dan saldo tujuan belum berubah; setelah receive, saldo tujuan naik.
-- [ ] Transfer ke gudang yang sama ditolak `422`.
-- [ ] Unit serial tetap utuh dan tercatat di riwayat selama perpindahan.
+- [x] Setelah dispatch, saldo asal turun dan saldo tujuan belum berubah; setelah receive, saldo tujuan naik.
+- [x] Transfer ke gudang yang sama ditolak `422`.
+- [x] Unit serial tetap utuh dan tercatat di riwayat selama perpindahan.
+  - Dispatch memanggil `AssetPort.dispatch_units` (unit tertua `IN_STOCK` ditandai dalam perjalanan, nomor seri disimpan di `transfer_lines.serial_numbers`); receive memanggil `receive_units`. Riwayat unit mencatat `TRF-…:DISPATCH` dan `TRF-…:RECEIVE`.
+
+## Catatan
+
+- Kontrak sudah disesuaikan di `SCM-D-08`: `POST /transfers` tidak lagi menyebut `SERIAL_TRANSFER_NOT_SUPPORTED`, dan `POST /transfers/{transfer_no}/dispatch` menyebut `409 INSUFFICIENT_STOCK` bila unit serial bebas di gudang asal kurang.
 
 ## Tes
 
@@ -38,6 +43,6 @@ Stok di cabang bertambah setelah penerimaan dikonfirmasi, bukan saat barang meni
 
 ## Selesai bila
 
-- [ ] Semua kriteria di atas terpenuhi dan tes issue ini lulus (`pytest -q services/scm-api/tests`).
-- [ ] Hanya berkas di `touches` yang berubah, selain baris `status` issue ini dan baris kontrak terkait di `tracks/scm.md`.
-- [ ] `status` issue ini diubah menjadi `DONE` di PR yang sama.
+- [x] Semua kriteria di atas terpenuhi dan tes issue ini lulus (`pytest -q services/scm-api/tests`).
+- [x] Hanya berkas di `touches` yang berubah, selain baris `status` issue ini dan baris kontrak terkait di `tracks/scm.md`.
+- [x] `status` issue ini diubah menjadi `DONE` di PR yang sama.

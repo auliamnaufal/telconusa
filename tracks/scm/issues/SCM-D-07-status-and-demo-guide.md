@@ -5,7 +5,7 @@ slice: D
 tier: 1
 priority: P1
 owner: mike
-status: TODO
+status: REVIEW
 contract: "none"
 depends_on: [SCM-0, SCM-D-09]
 touches:
@@ -27,8 +27,14 @@ Status harus jujur: `LIVE` hanya dengan tes yang lulus. Tim lain membaca `tracks
 
 ## Kriteria penerimaan
 
-- [ ] `python tools/check_contracts.py --check` lulus.
+- [x] `python tools/check_contracts.py --check` lulus.
 - [ ] Panduan demo dijalankan dari awal oleh orang selain penulisnya dan menghasilkan alur yang sama.
+
+## Catatan progres
+
+- `tracks/scm.md`: 12 endpoint Slice B dan C dari `MOCKED` menjadi `LIVE` dengan `test:`. Event `stockrequest.cancelled`, `po.approved`, `goods.received`, `stock.low`, `shipment.delivered` tetap `MOCKED` karena belum diterbitkan (menunggu kontrak D-08 di-merge).
+- `tracks/scm/demo.md` ditulis dan dijalankan penulis terhadap `scm-api` + `scm-web` lokal (langkah 5, 7, 9, skenario gagal 1). Menunggu uji oleh anggota lain lewat Docker Compose; setelah itu status `DONE`.
+- Seed HRM hanya punya satu akun SCM, padahal pembuat PO tidak boleh menyetujuinya; panduan memakai token `PROCUREMENT_STAFF` untuk membuat PO sampai HRM menambah akun.
 
 ## Tes
 

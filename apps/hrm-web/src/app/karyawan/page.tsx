@@ -150,10 +150,13 @@ export default function EmployeeSelfServicePage() {
           <div className="bg-white rounded-3xl border border-rose-100 p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-base font-extrabold">Slip Gaji Pribadi (Rahasia)</h2>
-              <span className="font-mono-num text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">
-                Periode 2026-11
-              </span>
+              {data?.slips?.[0] && (
+                <span className="font-mono-num text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">
+                  Periode {data.slips[0].period}
+                </span>
+              )}
             </div>
+            {!data?.slips?.[0] && <p className="text-xs text-slate-500">Belum ada slip gaji. Slip muncul setelah payroll periode ini dihitung HR.</p>}
             {data?.slips?.[0] && (
               <div className="space-y-2.5 text-xs">
                 <div className="flex justify-between py-1 border-b border-slate-100"><span>Gaji Pokok</span><span className="font-mono-num font-semibold">{formatIDR(data.slips[0].base_salary)}</span></div>

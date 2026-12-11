@@ -314,9 +314,9 @@ export default function InternalHRWorkspacePage() {
               <div className="bg-white rounded-2xl border border-rose-100 p-5 space-y-3">
                 <div className="font-display font-bold text-sm">Log Rating Pelanggan CRM untuk Teknisi</div>
                 {(data?.technician_ratings || []).map((rt: any) => (
-                  <div key={rt.work_order_code} className="p-4 rounded-xl bg-rose-50/40 border border-rose-100 flex items-center justify-between gap-4 text-xs">
+                  <div key={rt.ticket_code} className="p-4 rounded-xl bg-rose-50/40 border border-rose-100 flex items-center justify-between gap-4 text-xs">
                     <div>
-                      <div className="font-bold">{rt.technician_name} ({rt.technician_employee_id}) · {rt.work_order_code}</div>
+                      <div className="font-bold">{rt.technician_name} ({rt.technician_employee_id}) · {rt.ticket_code}</div>
                       <p className="text-slate-600 mt-1">{rt.rating_comment}</p>
                     </div>
                     <div className="text-amber-500 text-base font-bold shrink-0">{"★".repeat(rt.rating_score)} ({rt.rating_score}/5)</div>

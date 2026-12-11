@@ -39,13 +39,13 @@ Consumers are shown as `track:status` using the status each consumer declares in
 | crm | API | `POST /api/v1/tickets/{ticket_code}/resolve` | MOCKED | 2026-11-25 | - |
 | crm | API | `POST /api/v1/tickets/{ticket_code}/start` | MOCKED | 2026-11-25 | - |
 | crm | Event | `invoice.requested` | MOCKED | 2026-11-25 | finance:PLANNED |
-| crm | Event | `referral.used` | MOCKED | 2026-11-25 | hrm:PLANNED |
+| crm | Event | `referral.used` | MOCKED | 2026-11-25 | hrm:MOCKED |
 | crm | Event | `subscription.activated` | MOCKED | 2026-11-25 | finance:PLANNED |
-| crm | Event | `technician.rated` | MOCKED | 2026-11-25 | hrm:PLANNED |
-| crm | Event | `ticket.assigned` | MOCKED | 2026-11-25 | hrm:PLANNED, scm:MOCKED |
+| crm | Event | `technician.rated` | MOCKED | 2026-11-25 | hrm:MOCKED |
+| crm | Event | `ticket.assigned` | MOCKED | 2026-11-25 | hrm:MOCKED, scm:MOCKED |
 | crm | Event | `ticket.created` | MOCKED | 2026-11-25 | scm:MOCKED |
 | crm | Event | `ticket.items_reported` | MOCKED | 2026-11-25 | scm:MOCKED |
-| crm | Event | `ticket.resolved` | MOCKED | 2026-11-25 | hrm:PLANNED |
+| crm | Event | `ticket.resolved` | MOCKED | 2026-11-25 | hrm:MOCKED |
 | finance | API | `GET /api/v1/customers/{customer_code}/invoices` | MOCKED | 2026-11-25 | crm:PLANNED |
 | finance | API | `GET /api/v1/dashboard/summary` | MOCKED | 2026-11-25 | - |
 | finance | API | `GET /api/v1/invoices` | MOCKED | 2026-11-25 | - |
@@ -56,12 +56,12 @@ Consumers are shown as `track:status` using the status each consumer declares in
 | finance | API | `POST /api/v1/invoices/{invoice_no}/send` | MOCKED | 2026-11-25 | - |
 | finance | Event | `invoice.issued` | MOCKED | 2026-11-25 | crm:PLANNED |
 | finance | Event | `invoice.paid` | MOCKED | 2026-11-25 | crm:PLANNED |
-| hrm | API | `GET /api/v1/auth/me` | MOCKED | 2026-11-25 | - |
-| hrm | API | `GET /api/v1/employees/available` | MOCKED | 2026-11-25 | crm:PLANNED |
-| hrm | API | `GET /api/v1/employees/{employee_code}` | MOCKED | 2026-11-25 | crm:PLANNED |
-| hrm | API | `GET /api/v1/referrals/{code}` | MOCKED | 2026-11-25 | crm:PLANNED |
-| hrm | API | `POST /api/v1/auth/login` | MOCKED | 2026-11-25 | - |
-| hrm | API | `POST /api/v1/referrals` | MOCKED | 2026-11-25 | - |
+| hrm | API | `GET /api/v1/auth/me` | LIVE | 2026-12-11 | - |
+| hrm | API | `GET /api/v1/employees/available` | LIVE | 2026-12-11 | crm:PLANNED |
+| hrm | API | `GET /api/v1/employees/{employee_code}` | LIVE | 2026-12-11 | crm:PLANNED |
+| hrm | API | `GET /api/v1/referrals/{code}` | LIVE | 2026-12-11 | crm:PLANNED |
+| hrm | API | `POST /api/v1/auth/login` | LIVE | 2026-12-11 | - |
+| hrm | API | `POST /api/v1/referrals` | LIVE | 2026-12-11 | - |
 | scm | API | `GET /api/v1/assets/units` | LIVE | 2026-11-29 | - |
 | scm | API | `GET /api/v1/assets/units/{serial_number}` | LIVE | 2026-11-29 | - |
 | scm | API | `GET /api/v1/audit-logs` | LIVE | 2026-11-27 | - |
@@ -113,5 +113,5 @@ Consumers are shown as `track:status` using the status each consumer declares in
 | --- | --- | --- | --- | --- | --- | --- |
 | crm | 0 | 28 | 0 | 0 | 0 | 28 |
 | finance | 0 | 10 | 0 | 0 | 0 | 10 |
-| hrm | 0 | 6 | 0 | 0 | 0 | 6 |
+| hrm | 0 | 0 | 6 | 0 | 0 | 6 |
 | scm | 0 | 5 | 39 | 0 | 0 | 44 |

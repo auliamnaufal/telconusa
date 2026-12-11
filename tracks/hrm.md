@@ -1,7 +1,7 @@
 ---
 track: hrm
 owner_team: Kelompok HRM
-updated: '2026-11-25'
+updated: '2026-12-11'
 folders: [apps/hrm-web, services/hrm-api]
 owns:
 - {entity: Employee, id_format: EMP-0001}
@@ -12,20 +12,20 @@ owns:
 - {entity: PayrollRun, id_format: PAY-2026-11}
 provides:
   api:
-  - {id: POST /api/v1/auth/login, status: MOCKED, since: '2026-11-25'}
-  - {id: GET /api/v1/auth/me, status: MOCKED, since: '2026-11-25'}
-  - {id: GET /api/v1/employees/available, status: MOCKED, since: '2026-11-25'}
-  - {id: 'GET /api/v1/employees/{employee_code}', status: MOCKED, since: '2026-11-25'}
-  - {id: 'GET /api/v1/referrals/{code}', status: MOCKED, since: '2026-11-25'}
-  - {id: POST /api/v1/referrals, status: MOCKED, since: '2026-11-25'}
+  - {id: POST /api/v1/auth/login, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: GET /api/v1/auth/me, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: GET /api/v1/employees/available, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: 'GET /api/v1/employees/{employee_code}', status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: 'GET /api/v1/referrals/{code}', status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: POST /api/v1/referrals, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
   events: []
 consumes:
   api: []
   events:
-  - {id: referral.used, from: crm, status: PLANNED}
-  - {id: technician.rated, from: crm, status: PLANNED}
-  - {id: ticket.assigned, from: crm, status: PLANNED}
-  - {id: ticket.resolved, from: crm, status: PLANNED}
+  - {id: referral.used, from: crm, status: MOCKED, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: technician.rated, from: crm, status: MOCKED, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: ticket.assigned, from: crm, status: MOCKED, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
+  - {id: ticket.resolved, from: crm, status: MOCKED, since: '2026-12-11', test: services/hrm-api/tests/test_contract.py}
 ---
 
 # Track HRM
@@ -50,11 +50,14 @@ HRM memiliki karyawan, departemen, ketersediaan teknisi, kode referral staf mark
 
 - Menyediakan: login, ketersediaan, data karyawan, validasi referral, pembuatan referral.
 - Menerima event: `referral.used`, `ticket.assigned`, `ticket.resolved`, `technician.rated`.
+- **HRM asli berjalan di luar Docker.** Aplikasi HRM kelompok kami (FastAPI + PostgreSQL/Supabase) dibuka lewat ngrok dan menjawab kontrak yang sama dengan `services/hrm-api`. Cara menyambungkan ada di `services/hrm-api/README.md`: cukup isi `HRM_API_URL_INTERNAL` dengan alamat ngrok HRM dan samakan `JWT_SECRET` serta `HMAC_WEBHOOK_SECRET`. `services/hrm-api` tetap dipakai untuk pengembangan lokal saat HRM asli mati, dengan perilaku yang sama.
 - Hubungan HRM dengan Finance untuk biaya penggajian dan insentif mengikuti kesepakatan notulen: HRM mengelola penggajian, Finance mencatatnya sebagai pengeluaran. Event `payroll.approved` masih dikirim `shared/events.py` untuk sementara dan belum ada di `contracts/`; tim HRM dan Finance mendefinisikannya sendiri.
 
 ## Backlog
 
 Temuan review `services/hrm-api` per 2026-11-25. **P0** dikerjakan lebih dulu.
+
+Status per 2026-12-11: semua P0 dan P1 selesai di `services/hrm-api` (tes di `services/hrm-api/tests`), kecuali event `employee.hired`, `employee.terminated`, dan `leave.approved` yang belum ada di `contracts/` sehingga belum diterbitkan. P2 selesai kecuali cek anggaran pengajuan tenaga kerja (butuh API Finance); sementara pengajuan dibatasi untuk manajer dan Direktur.
 
 | Prioritas | Temuan | Lokasi |
 | :--- | :--- | :--- |
@@ -76,6 +79,9 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 
 ## Open items
 
+- `NEXT_PUBLIC_HRM_API_URL` web di `docker-compose.yml` tetap `http://localhost:8002`, sehingga web tim lain belum bisa diarahkan ke HRM asli tanpa override lokal (lihat `services/hrm-api/README.md`). Mengubahnya jadi variabel `.env` perlu PR area bersama yang disetujui keempat track.
+- Kontrak event `employee.hired`, `employee.terminated`, dan `leave.approved` (PR area bersama) sebelum HRM menerbitkannya.
+
 - Ketentuan insentif marketing dari penggunaan kode referral (notulen, catatan diskusi berikutnya).
 - Rincian komponen gaji (notulen B3) dibuat tim HRM.
 
@@ -87,6 +93,11 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 ## Decisions
 
 - 2026-11-25: akun staf dibuat HR; referral dicatat di HRM sebagai dasar poin kinerja; baseline tidak mengatur payroll atau tunjangan.
+- 2026-12-11: menjawab permintaan scm 2026-11-27: nama role di JWT adalah `FINANCE_MANAGER` dan `DIRECTOR` (sama dengan `shared/auth.py`).
+- 2026-12-11: menjawab permintaan scm 2026-12-02: seed HRM menambah `EMP-0021` Bagas Wicaksono (`PROCUREMENT_STAFF`, `procurement@telconusa.id`) dan `EMP-0022` Wulan Sari (`WAREHOUSE_STAFF`, `gudang@telconusa.id`), departemen `DEP-SCM`, password seed sama. Seed kini punya satu akun untuk setiap role di `EMPLOYEE_ROLES`.
+- 2026-12-11: `is_busy` dan `open_tickets` dihitung dari `ticket.assigned` dan `ticket.resolved`; penugasan ulang memindahkan tiket ke teknisi baru. `is_available` dari HR hanya tanda libur atau izin mendadak. Karyawan dengan cuti disetujui hari ini tidak muncul di daftar tersedia dan berstatus `ON_LEAVE`.
+- 2026-12-11: `referral.used` hanya mencatat pelanggan dan poin kinerja; nilai uang insentif tidak dihitung sampai ketentuannya disepakati (Open items).
+- 2026-12-11: galat HRM memakai format baku `error` dan tetap menyertakan `detail` berisi pesan yang sama, karena halaman login semua web membaca `data.detail`.
 
 ## Cara membaca status
 

@@ -1,8 +1,8 @@
 ---
 track: hrm
 owner_team: Kelompok HRM
-updated: '2026-11-25'
-folders: [apps/hrm-web, services/hrm-api]
+updated: '2026-12-11'
+folders: [services/hrm-api]
 owns:
 - {entity: Employee, id_format: EMP-0001}
 - {entity: Department, id_format: DEP-01}
@@ -12,25 +12,29 @@ owns:
 - {entity: PayrollRun, id_format: PAY-2026-11}
 provides:
   api:
-  - {id: POST /api/v1/auth/login, status: MOCKED, since: '2026-11-25'}
-  - {id: GET /api/v1/auth/me, status: MOCKED, since: '2026-11-25'}
-  - {id: GET /api/v1/employees/available, status: MOCKED, since: '2026-11-25'}
-  - {id: 'GET /api/v1/employees/{employee_code}', status: MOCKED, since: '2026-11-25'}
-  - {id: 'GET /api/v1/referrals/{code}', status: MOCKED, since: '2026-11-25'}
-  - {id: POST /api/v1/referrals, status: MOCKED, since: '2026-11-25'}
+  - {id: POST /api/v1/auth/login, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_telconusa.py}
+  - {id: GET /api/v1/auth/me, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_telconusa.py}
+  - {id: GET /api/v1/employees/available, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_telconusa.py}
+  - {id: 'GET /api/v1/employees/{employee_code}', status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_telconusa.py}
+  - {id: 'GET /api/v1/referrals/{code}', status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_telconusa.py}
+  - {id: POST /api/v1/referrals, status: LIVE, since: '2026-12-11', test: services/hrm-api/tests/test_telconusa.py}
   events: []
 consumes:
   api: []
   events:
-  - {id: referral.used, from: crm, status: PLANNED}
-  - {id: technician.rated, from: crm, status: PLANNED}
-  - {id: ticket.assigned, from: crm, status: PLANNED}
-  - {id: ticket.resolved, from: crm, status: PLANNED}
+  - {id: referral.used, from: crm, status: MOCKED}
+  - {id: technician.rated, from: crm, status: MOCKED}
+  - {id: ticket.assigned, from: crm, status: MOCKED}
+  - {id: ticket.resolved, from: crm, status: MOCKED}
 ---
 
 # Track HRM
 
-**Pemilik:** Kelompok HRM. **Folder:** `apps/hrm-web` (dashboard Internal HR dan Internal Karyawan), `services/hrm-api`.
+**Pemilik:** Kelompok HRM. **Folder:** `services/hrm-api` (API + dashboard Internal HR dan Internal Karyawan di port 8002, juga 3002).
+
+Implementasi memakai upstream `raphaeladikara/hrm-iak` (commit `062e1d4`) yang di-vendor ke
+`services/hrm-api`, di atas PostgreSQL schema `hrm`. Rencana, bukti, jembatan event lama, dan
+matriks konektivitas ada di [`tracks/hrm/integration-spec.md`](hrm/integration-spec.md).
 
 ## Lingkup
 
@@ -83,10 +87,14 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 
 - dari scm, 2026-11-27: konfirmasi nama role `FINANCE_MANAGER` dan `DIRECTOR` di JWT agar keduanya bisa menyetujui PO di `scm-web`.
 - dari scm, 2026-12-02: tambahkan di seed HRM satu akun `PROCUREMENT_STAFF` dan satu akun `WAREHOUSE_STAFF` (departemen `DEP-SCM`). Saat ini hanya ada `scm.manager` (SCM_MANAGER), sedangkan pembuat PO tidak boleh menyetujui PO-nya sendiri, jadi demo pengadaan dan penerimaan barang (`tracks/scm/demo.md`) butuh akun kedua.
+  - 2026-12-11: terpenuhi di upstream — `dewi` (EMP-0008, `PROCUREMENT_STAFF`) dan `wulan` (EMP-0048, `WAREHOUSE_STAFF`), dibuat oleh `python cli.py akun-mitra` saat container start.
 
 ## Decisions
 
+- 2026-12-11: bonus referral Rp10.000 per pemakaian kode masuk payroll sebagai komponen `BONUS_REFERRAL`.
 - 2026-11-25: akun staf dibuat HR; referral dicatat di HRM sebagai dasar poin kinerja; baseline tidak mengatur payroll atau tunjangan.
+- 2026-12-11: implementasi HRM memakai upstream `raphaeladikara/hrm-iak` (commit `062e1d4`), di-vendor ke `services/hrm-api` di atas PostgreSQL, dashboard upstream menggantikan `apps/hrm-web`. Rencana, bukti, dan matriks konektivitas: `tracks/hrm/integration-spec.md`.
+- 2026-12-11: drill integrasi langsung lulus — order CRM dengan referral tercatat di `hrm.pemakaian_referral`, `workorder.assigned`/`kit.reconciled` menandai teknisi sibuk/bebas, `technician.rated` tersimpan, dan `payroll.approved` memposting jurnal Finance yang balance. Event kontrak baru tetap `MOCKED` sampai CRM pindah dari nama `workorder.*`.
 
 ## Cara membaca status
 

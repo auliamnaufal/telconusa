@@ -15,11 +15,12 @@ from sqlalchemy.orm import Session
 
 from shared.auth import FINANCE_ROLES, require_roles
 from shared.config import settings
+from shared.endpoint_admin import make_router as make_endpoint_router, startup_load as load_endpoints
 from shared.events import publish_event, verify_signature
 from shared.schemas import ErrorDetail, ErrorResponse, HealthResponse, now_wib_iso
 from shared.service_auth import require_service
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models import (
     Account,
     Budget,
@@ -47,6 +48,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(make_endpoint_router(get_db, ("FINANCE_MANAGER", "DIRECTOR"), ("crm", "hrm", "scm")))
+
+
+@app.on_event("startup")
+def _load_endpoint_overrides() -> None:
+    load_endpoints(SessionLocal)
 
 
 class BudgetCheckRequest(BaseModel):

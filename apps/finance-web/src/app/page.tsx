@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FINANCE_API, FINANCE_ROLES, buildEmployeeSsoUrl, clearAuth, formatIDR, getAuth } from "@/lib/auth";
 
-type FinModule = "overview" | "ar" | "ap" | "gl" | "budget";
+type FinModule = "overview" | "ar" | "ap" | "gl" | "budget" | "koneksi";
 
 export default function FinanceAccountingSuitePage() {
   const router = useRouter();
@@ -12,6 +12,7 @@ export default function FinanceAccountingSuitePage() {
   const [token, setToken] = useState<string | null>(null);
   const [data, setData] = useState<any>(null);
   const [pendingPos, setPendingPos] = useState<any[]>([]);
+  const [endpoints, setEndpoints] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<FinModule>("overview");
   const [expandedJe, setExpandedJe] = useState<string | null>("JE-000001");
   const [msg, setMsg] = useState<string | null>(null);
@@ -32,6 +33,13 @@ export default function FinanceAccountingSuitePage() {
       return;
     }
     if (res.ok) setData(await res.json());
+    fetch(`${FINANCE_API}/api/v1/settings/endpoints`, {
+      headers: { Authorization: `Bearer ${t}` },
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setEndpoints(d.endpoints || {}))
+      .catch(() => {});
     fetch(`${FINANCE_API}/api/v1/purchase-orders/pending`, {
       headers: { Authorization: `Bearer ${t}` },
       cache: "no-store",
@@ -39,6 +47,31 @@ export default function FinanceAccountingSuitePage() {
       .then((r) => (r.ok ? r.json() : []))
       .then(setPendingPos)
       .catch(() => setPendingPos([]));
+  }
+
+  async function saveEndpoints() {
+    if (!token) return;
+    const res = await fetch(`${FINANCE_API}/api/v1/settings/endpoints`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(endpoints),
+    });
+    const body = await res.json().catch(() => null);
+    if (res.ok) {
+      setEndpoints(body.endpoints || endpoints);
+      setMsg("Base URL tersimpan dan langsung dipakai Finance.");
+    } else setMsg(body?.detail || "Gagal menyimpan URL.");
+  }
+
+  async function testEndpoint(name: string) {
+    if (!token) return;
+    const res = await fetch(`${FINANCE_API}/api/v1/settings/endpoints/test`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name, base_url: endpoints[name] || "" }),
+    });
+    const body = await res.json().catch(() => null);
+    setMsg(res.ok ? `${name.toUpperCase()}: ${body.ok ? "terhubung" : "gagal"} (${body.detail}, ${body.latency_ms} ms)` : body?.detail || "Gagal menguji.");
   }
 
   async function decidePo(poNo: string, action: "approve" | "reject") {
@@ -134,6 +167,7 @@ export default function FinanceAccountingSuitePage() {
             { id: "ap", label: "Utang (AP) & 3-Way Match" },
             { id: "gl", label: "Buku Besar (GL) & Periode" },
             { id: "budget", label: "Anggaran & Cost Center" },
+            ...(["FINANCE_MANAGER", "DIRECTOR"].includes(user?.role) ? [{ id: "koneksi", label: "Koneksi Layanan" }] : []),
           ].map((m) => (
             <button
               key={m.id}
@@ -246,6 +280,30 @@ export default function FinanceAccountingSuitePage() {
                   )}
                 </table>
               </div>
+            </div>
+          )}
+
+          {tab === "koneksi" && (
+            <div className="space-y-3 bg-white rounded-2xl border border-slate-200 p-6">
+              <h2 className="font-display font-bold text-sm">Base URL Layanan Lain</h2>
+              <p className="text-xs text-slate-500">Isi alamat ngrok CRM, HRM, dan SCM. Berlaku langsung tanpa restart.</p>
+              {[
+                { name: "crm", label: "CRM" },
+                { name: "hrm", label: "HRM" },
+                { name: "scm", label: "SCM" },
+              ].map((svc) => (
+                <div key={svc.name} className="flex flex-wrap items-center gap-2">
+                  <label className="w-20 text-xs font-bold">{svc.label}</label>
+                  <input
+                    value={endpoints[svc.name] || ""}
+                    onChange={(e) => setEndpoints({ ...endpoints, [svc.name]: e.target.value })}
+                    placeholder="https://xxxx.ngrok-free.app"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono-num text-xs"
+                  />
+                  <button onClick={() => testEndpoint(svc.name)} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">Tes</button>
+                </div>
+              ))}
+              <button onClick={saveEndpoints} className="rounded-lg bg-[#E11D2E] px-4 py-2 text-xs font-bold text-white">Simpan URL</button>
             </div>
           )}
 

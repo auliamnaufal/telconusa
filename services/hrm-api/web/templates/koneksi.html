@@ -25,6 +25,22 @@
   {% if not outbox %}<div class="note warn mt-s">{{ ikon('alert') }}<span>Pengiriman event sedang mati (mode lokal). Event baru tetap tersimpan dan terkirim saat HRM dijalankan dengan <b>start.bat</b>.</span></div>{% endif %}
 </section>
 
+<section class="card" aria-labelledby="h-base">
+  <div class="card-h"><h2 id="h-base">Base URL layanan lain</h2><span class="sp"></span><span class="faint kecil">berlaku tanpa restart</span></div>
+  <form method="post" action="/koneksi/alamat" class="form-kolom">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid g-3">
+      <label>CRM <input class="pilihan" name="crm" value="{{ basis.CRM }}" placeholder="https://xxxx.ngrok-free.app"></label>
+      <label>SCM <input class="pilihan" name="scm" value="{{ basis.SCM }}" placeholder="https://xxxx.ngrok-free.app"></label>
+      <label>Finance <input class="pilihan" name="finance" value="{{ basis.FINANCE }}" placeholder="https://xxxx.ngrok-free.app"></label>
+    </div>
+    <div class="aksi">
+      <button class="btn" type="submit">Simpan URL</button>
+      <button class="btn g" type="submit" formaction="/koneksi/alamat/uji">Tes koneksi</button>
+    </div>
+  </form>
+</section>
+
 <div class="grid g-3">
 {% for m in modul %}
   {% set nama = nama_modul(m.modul) %}

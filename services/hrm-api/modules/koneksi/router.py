@@ -6,7 +6,7 @@ from modules.integrasi.outbox import MODUL
 from web.akses import butuh_menu, cek_csrf
 from web.tampilan import alihkan, render
 
-from . import services
+from . import alamat as alamat_layanan, services
 
 router = APIRouter(include_in_schema=False)
 
@@ -17,6 +17,7 @@ async def koneksi(request: Request, p=Depends(butuh_menu("koneksi"))):
     modul = await run_in_threadpool(services.status_modul, request.app)
     alamat = await run_in_threadpool(services.alamat_publik, request.app.state.cfg)
     return render(request, "koneksi.html", aktif="koneksi", modul=modul, alamat=alamat,
+                  basis=alamat_layanan.basis(request.app.state.cfg),
                   outbox=request.app.state.cfg.get("OUTBOX_OTOMATIS"))
 
 
@@ -27,3 +28,21 @@ async def uji_webhook(request: Request, m: str, csrf: str = Form(""), p=Depends(
         raise HTTPException(404)
     pesan = await run_in_threadpool(services.kirim_event_uji, request.app.state.cfg, m)
     return alihkan("/koneksi", pesan)
+
+
+@router.post("/koneksi/alamat")
+def simpan_alamat(request: Request, crm: str = Form(""), scm: str = Form(""), finance: str = Form(""),
+                  csrf: str = Form(""), p=Depends(butuh_menu("koneksi"))):
+    cek_csrf(request, csrf)
+    try:
+        pesan = alamat_layanan.simpan(request.app.state.cfg, {"CRM": crm, "SCM": scm, "FINANCE": finance}, p.karyawan_id)
+    except ValueError as exc:
+        return alihkan("/koneksi", str(exc))
+    return alihkan("/koneksi", f"Base URL disimpan: {pesan}")
+
+
+@router.post("/koneksi/alamat/uji")
+def uji_alamat(request: Request, crm: str = Form(""), scm: str = Form(""), finance: str = Form(""),
+               csrf: str = Form(""), p=Depends(butuh_menu("koneksi"))):
+    cek_csrf(request, csrf)
+    return alihkan("/koneksi", alamat_layanan.uji(request.app.state.cfg))

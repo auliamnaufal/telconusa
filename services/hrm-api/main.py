@@ -48,6 +48,8 @@ def create_app(cfg=None):
     @asynccontextmanager
     async def lifespan(app):
         db.buka_pool(cfg["DATABASE_URL"], cfg["DB_POOL_MAX"])
+        from modules.koneksi import alamat
+        await asyncio.to_thread(alamat.muat, cfg)
         tugas = asyncio.create_task(jalankan_outbox(cfg)) if cfg.get("OUTBOX_OTOMATIS") else None
         yield
         if tugas:

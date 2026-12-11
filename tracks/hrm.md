@@ -91,6 +91,7 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 
 ## Decisions
 
+- 2026-12-11: halaman Koneksi Layanan menyimpan base URL layanan lain di tabel `service_endpoints`; perubahan langsung dipakai untuk HTTP dan event keluar.
 - 2026-12-11: bonus referral Rp10.000 per pemakaian kode masuk payroll sebagai komponen `BONUS_REFERRAL`.
 - 2026-11-25: akun staf dibuat HR; referral dicatat di HRM sebagai dasar poin kinerja; baseline tidak mengatur payroll atau tunjangan.
 - 2026-12-11: implementasi HRM memakai upstream `raphaeladikara/hrm-iak` (commit `062e1d4`), di-vendor ke `services/hrm-api` di atas PostgreSQL, dashboard upstream menggantikan `apps/hrm-web`. Rencana, bukti, dan matriks konektivitas: `tracks/hrm/integration-spec.md`.

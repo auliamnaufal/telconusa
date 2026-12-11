@@ -131,6 +131,7 @@ Temuan review kode `services/crm-api` per 2026-11-25. Baseline sengaja tidak men
 
 ## Decisions
 
+- 2026-12-11: halaman Koneksi Layanan menyimpan base URL layanan lain di tabel `service_endpoints`; perubahan langsung dipakai untuk HTTP dan event keluar.
 - 2026-11-25: tiket menggantikan work order; langganan menjadi satuan data; invoice diminta CRM lewat `invoice.requested`; penugasan oleh manajer CRM.
 
 ## Cara membaca status

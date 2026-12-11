@@ -19,12 +19,13 @@ from shared.auth import (
     verify_password,
 )
 from shared.config import settings
+from shared.endpoint_admin import make_router as make_endpoint_router, startup_load as load_endpoints
 from shared.events import publish_event, verify_signature
 from shared.schemas import WIB, HealthResponse, now_wib_iso
 from shared.service_auth import service_headers
 from shared.transitions import MACHINES
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models import (
     Campaign,
     CatalogProduct,
@@ -53,6 +54,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(make_endpoint_router(get_db, ("CRM_MANAGER", "DIRECTOR"), ("hrm", "scm", "finance")))
+
+
+@app.on_event("startup")
+def _load_endpoint_overrides() -> None:
+    load_endpoints(SessionLocal)
 
 
 class CustomerRegisterRequest(BaseModel):

@@ -91,6 +91,7 @@ Temuan review `services/finance-api` per 2026-11-25. **P0** dikerjakan lebih dul
 
 ## Decisions
 
+- 2026-12-11: halaman Koneksi Layanan menyimpan base URL layanan lain di tabel `service_endpoints`; perubahan langsung dipakai untuk HTTP dan event keluar.
 - 2026-12-11: persetujuan PO dilakukan di Finance Suite (`GET /purchase-orders/pending`, `POST /purchase-orders/{no}/decision`); `po.approved` membuat tagihan vendor, `goods.received` menandainya `MATCHED`.
 - 2026-11-25: invoice dibuat di Finance atas `invoice.requested`; dikirim dan dikonfirmasi oleh staf AR; pembayaran dicek ulang sebelum `invoice.paid`.
 

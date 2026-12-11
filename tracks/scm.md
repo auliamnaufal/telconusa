@@ -152,6 +152,7 @@ _Belum ada. Tim lain menambah baris `- dari <track>, <tanggal>: <permintaan>` le
 
 ## Decisions
 
+- 2026-12-11: halaman Koneksi Layanan menyimpan base URL layanan lain di tabel `service_endpoints`; perubahan langsung dipakai untuk HTTP dan event keluar.
 - 2026-12-11: rantai persetujuan PO = `FINANCE_MANAGER` (dan `DIRECTOR` di atas Rp100 juta); jembatan `kit.reconciled` memakai serial yang benar-benar dikeluarkan.
 - 2026-11-25: SCM memiliki daftar barang paket; stok kurang setelah pembayaran menghasilkan `PENDING_STOCK` di SCM, bukan status tiket; teknisi melaporkan terpakai dan kembali lewat CRM; staf SCM yang mengubah status barang.
 

@@ -1,70 +1,79 @@
 # HRM API
 
-Ada dua HRM yang menjawab kontrak yang sama (`contracts/openapi/hrm.yaml`):
+Ada dua HRM:
 
 | | Untuk | Basis data |
 | :--- | :--- | :--- |
-| **HRM asli** | Demo dan integrasi antarkelompok. Aplikasi HRM kelompok HRM (dashboard HR, absensi, cuti, payroll, rekrutmen) yang berjalan di laptop tim HRM dan dibuka lewat ngrok | PostgreSQL (Supabase) |
-| **`services/hrm-api`** (folder ini) | Pengembangan lokal saat HRM asli tidak menyala. Endpoint, event, dan format galatnya sama; datanya seed demo monorepo | MySQL di Docker |
+| **`services/hrm-api`** (folder ini) | Kontrak bersama monorepo (`contracts/openapi/hrm.yaml`): login semua web, ketersediaan teknisi, data karyawan, referral, event tiket. Dipakai crm-web, scm-web, finance-web di Docker | MySQL di Docker |
+| **HRM asli** | Aplikasi HRM kelompok HRM (dashboard HR, absensi, cuti, payroll, rekrutmen) yang berjalan di laptop tim HRM dan dibuka lewat ngrok. Integrasinya sengaja dibuat kecil: **payroll dengan Finance** dan **KPI dari CRM** | PostgreSQL (Supabase) |
 
-Alamat ngrok HRM asli dibagikan tim HRM saat aplikasinya dinyalakan (tercetak di jendela `start.bat` mereka).
+Layanan monorepo tetap memakai `services/hrm-api` untuk login dan data karyawan. HRM asli tidak lagi meniru
+kontrak itu, jadi `HRM_API_URL_INTERNAL` dan `NEXT_PUBLIC_HRM_API_URL` jangan diarahkan ke ngrok HRM asli.
 
-## Menyambung ke HRM asli
+## Integrasi dengan HRM asli
 
-1. **Secret sama.** `JWT_SECRET` dan `HMAC_WEBHOOK_SECRET` di `.env` kalian harus sama persis dengan milik tim HRM
-   (di sisi HRM tersimpan sebagai `TELCONUSA_JWT_SECRET` dan `TELCONUSA_HMAC_SECRET`). Minta lewat chat pribadi,
-   jangan di-commit. Dengan secret yang sama, token login dari HRM berlaku di semua layanan, dan token layanan
-   kalian diterima HRM.
-2. **Layanan API** (crm-api, scm-api, finance-api). Tambahkan di `.env`, lalu nyalakan ulang layanannya:
+Semua panggilan memakai `Authorization: Bearer <API key>` dan header `ngrok-skip-browser-warning: 1`.
+Alamat ngrok HRM asli dan API key HRM diberikan tim HRM (dibuat di halaman **Koneksi modul** HRM). Alamat ngrok
+dan API key kalian dikirim ke tim HRM, lalu diisi di halaman yang sama; tidak perlu restart.
 
-   ```bash
-   HRM_API_URL_INTERNAL=https://<alamat-ngrok-hrm>
+Kedua kelompok cukup menyediakan `GET /api/v1/health` (jawab 200) supaya HRM bisa menampilkan status Tersambung.
+
+### Finance: payroll
+
+HRM yang memulai. Setelah payroll disetujui Manajer HR, Staf Payroll HRM mengirim rincian pembayaran ke Finance,
+lalu mengambil invoice dari Finance, lalu menandai lunas di HRM (slip gaji terbit).
+
+1. **HRM memanggil `POST /api/v1/payroll-requests` milik Finance**
+
+   ```json
+   {
+     "payroll_id": "PAY-2026-11",
+     "period_start": "2026-10-21", "period_end": "2026-11-20", "pay_date": "2026-11-28",
+     "status": "HR_APPROVED",
+     "employee_count": 1, "total_net_pay": 6432209, "total_employer_cost": 614400,
+     "employees": [
+       {"employee_id": "EMP-0042", "name": "Rina Marlina", "position": "Teknisi Lapangan",
+        "department": "Operasional", "cost_center": "CC-600",
+        "bank_name": "BANK CONTOH", "account_number": "0000000042", "account_name": "Rina Marlina",
+        "gross_pay": 6760115, "deductions": 327906, "net_pay": 6432209, "employer_cost": 614400}
+     ]
+   }
    ```
 
-   Panggilan `GET /api/v1/employees/available`, `GET /api/v1/employees/{code}`, `GET /api/v1/referrals/{code}` dan
-   event `referral.used`, `ticket.assigned`, `ticket.resolved`, `technician.rated` langsung menuju HRM asli.
-3. **Web** (login semua web lewat HRM). `NEXT_PUBLIC_HRM_API_URL` di `docker-compose.yml` masih terkunci ke
-   `http://localhost:8002`, jadi pakai file override di folder ini:
+   Jawab 200/201. Kalau Finance langsung menerbitkan invoice, sertakan isi invoice di jawaban (bentuk sama dengan langkah 2).
+   Kirim ulang dengan `payroll_id` yang sama berarti rincian diperbarui, bukan permintaan baru.
 
-   ```bash
-   # .env
-   HRM_REMOTE_URL=https://<alamat-ngrok-hrm>
-   docker compose -f docker-compose.yml -f services/hrm-api/compose.hrm-remote.yml up -d crm-api crm-web
+2. **HRM memanggil `GET /api/v1/payroll-requests/{payroll_id}` milik Finance**
+
+   ```json
+   {"invoice_no": "INV-PAY-2026-11", "invoice_date": "2026-11-27", "amount": 6432209, "status": "ISSUED"}
    ```
 
-   HRM asli mengizinkan CORS dari semua origin tanpa cookie, jadi login dari browser langsung jalan.
-4. **Event dari HRM ke kalian.** HRM asli mengirim event ke `<alamat kalian>/internal/events` dengan header
-   `X-TelcoNusa-Signature`. Kalau ingin menerimanya, buka layanan kalian lewat ngrok juga dan kirim alamatnya ke tim HRM.
+   Sebelum invoice terbit, jawab 200 tanpa `invoice_no` (misalnya `{"status": "PENDING"}`). `amount` sebaiknya sama
+   dengan `total_net_pay`; kalau berbeda HRM menampilkan peringatan.
+
+3. Finance juga bisa menarik rincian yang sama kapan saja dari **`GET /api/v1/payroll/{payroll_id}` milik HRM**
+   (409 kalau payroll belum disetujui Manajer HR).
+
+Kalau API Finance belum siap, HRM bisa mengunduh rincian sebagai file JSON dan mencatat nomor invoice secara manual.
+
+### CRM: KPI
+
+**HRM memanggil `GET /api/v1/kpi?employee_id=EMP-0042&period=2026-Q4` milik CRM** saat Staf HR mengisi penilaian
+kinerja dengan sumber KPI dari CRM.
+
+```json
+{"score": 87.5, "kpi_id": "KPI-2026Q4-0042"}
+```
+
+`score` 0 sampai 100. Jawab 404 kalau karyawan atau periodenya tidak punya KPI.
 
 ### Catatan ngrok
 
-- Akun ngrok gratis menampilkan halaman peringatan untuk lalu lintas browser. Panggilan dari web kalian ke HRM
-  sebaiknya menyertakan header `ngrok-skip-browser-warning: 1` (sudah diizinkan CORS HRM). Panggilan antarlayanan
-  dengan httpx tidak terkena halaman ini.
-- Cek cepat: `curl https://<alamat-ngrok-hrm>/health` harus menjawab `{"status": "ok", ...}`.
-
-## Akun di HRM asli
-
-Data karyawan HRM asli berbeda dari seed monorepo: kode, nama, dan email tidak sama. Saat tersambung ke HRM asli,
-login dan kode karyawan memakai daftar ini. Password diberikan tim HRM lewat chat pribadi.
-
-| Kode | Email | Role | Kota |
-| :--- | :--- | :--- | :--- |
-| EMP-0001 | hendra@telkonusa.test | DIRECTOR | JKT |
-| EMP-0002 | sari@telkonusa.test | HR_MANAGER | JKT |
-| EMP-0003 | dimas@telkonusa.test | PAYROLL_STAFF | JKT |
-| EMP-0004 | maya@telkonusa.test | FINANCE_MANAGER | JKT |
-| EMP-0005 | fajar@telkonusa.test | AP_STAFF | JKT |
-| EMP-0006 | agus@telkonusa.test | SCM_MANAGER | BDG |
-| EMP-0007 | teguh@telkonusa.test | CRM_MANAGER (supervisor teknisi) | JKT |
-| EMP-0008 | dewi@telkonusa.test | PROCUREMENT_STAFF | BDG |
-| EMP-0010 | lina@telkonusa.test | HR_STAFF | JKT |
-| EMP-0042 | rina@telkonusa.test | TECHNICIAN | JKT |
-| EMP-0046 | nadia@telkonusa.test | CS_AGENT | JKT |
-| EMP-0048 | wulan@telkonusa.test | WAREHOUSE_STAFF | BDG |
-
-Kode referral aktif di HRM asli: `REF-EMP0047` (Rizky Ananda, SALES_EXEC). Teknisi lain tanpa akun login
-(EMP-0043, EMP-0044, dst.) tetap muncul di `GET /api/v1/employees/available`.
+- Akun ngrok gratis menampilkan halaman peringatan untuk lalu lintas browser; panggilan HRM sudah menyertakan
+  `ngrok-skip-browser-warning: 1`.
+- Cek cepat: `curl https://<alamat-ngrok-hrm>/api/v1/health` harus menjawab `{"status": "ok", ...}`.
+- Kode karyawan di HRM asli (misalnya `EMP-0042` Rina) berbeda dengan seed folder ini.
 
 ## Akun seed folder ini
 

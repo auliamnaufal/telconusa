@@ -1,10 +1,39 @@
 import uuid
 from sqlalchemy import BigInteger, Boolean, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+
+from shared.event_receiver import make_processed_event_model
+from shared.ids import make_counter_model
+from shared.outbox import make_outbox_models
+from shared.transitions import StateMachine
+
 from app.database import Base
 
 
 def gen_uuid() -> str:
     return str(uuid.uuid4())
+
+
+EMPLOYEE_STATUSES = ("ONBOARDING", "PROBATION", "ACTIVE", "ON_LEAVE", "SUSPENDED", "RESIGNED", "TERMINATED")
+WORKING_STATUSES = ("PROBATION", "ACTIVE")
+
+# Status payroll milik HRM; Finance hanya mengabarkan pembayaran lewat event payroll.paid.
+PAYROLL = StateMachine(
+    "PAYROLL",
+    {
+        "CALCULATED": {"HR_APPROVED"},
+        "HR_APPROVED": {"PAID"},
+        "PAID": set(),
+    },
+)
+
+LEAVE = StateMachine(
+    "LEAVE",
+    {
+        "PENDING": {"APPROVED", "REJECTED"},
+        "APPROVED": set(),
+        "REJECTED": set(),
+    },
+)
 
 
 class Department(Base):
@@ -30,6 +59,7 @@ class Employee(Base):
     ptkp_status = Column(String(10), nullable=False, default="TK/0")
     status = Column(String(20), nullable=False, default="ACTIVE")
     manager_code = Column(String(20), nullable=True)
+    # Ditandai HR untuk hari libur atau izin mendadak. Sibuk atau tidak dihitung dari tiket, bukan dari kolom ini.
     is_available = Column(Boolean, nullable=False, default=True)
     kpi_score = Column(Numeric(5, 2), nullable=False, default=85.00)
 
@@ -45,23 +75,43 @@ class ReferralCode(Base):
 
 
 class ReferralUsage(Base):
+    """Roster referral: pelanggan di bawah staf marketing, dari event referral.used."""
     __tablename__ = "referral_usages"
     id = Column(String(36), primary_key=True, default=gen_uuid)
     referral_code = Column(String(32), ForeignKey("referral_codes.code"), nullable=False)
     order_no = Column(String(24), nullable=False, unique=True)
-    monthly_price = Column(BigInteger, nullable=False)
-    incentive_amount = Column(BigInteger, nullable=False)
+    subscription_code = Column(String(24), nullable=True)
+    customer_code = Column(String(24), nullable=True)
+    sku = Column(String(32), nullable=True)
+    # Aturan uang insentif marketing belum disepakati (tracks/hrm.md, Open items); kolom lama dibiarkan kosong.
+    monthly_price = Column(BigInteger, nullable=True)
+    incentive_amount = Column(BigInteger, nullable=True)
     points_awarded = Column(Integer, nullable=False, default=10)
     created_at = Column(DateTime, server_default=func.now())
+
+
+class TicketAssignment(Base):
+    """Tiket CRM yang sedang atau pernah dipegang teknisi; sumber is_busy dan open_tickets."""
+    __tablename__ = "ticket_assignments"
+    ticket_code = Column(String(24), primary_key=True)
+    technician_employee_id = Column(String(20), ForeignKey("employees.employee_code"), nullable=False)
+    status = Column(String(16), nullable=False, default="ASSIGNED")  # ASSIGNED | RESOLVED
+    ticket_type = Column(String(24), nullable=True)
+    subscription_code = Column(String(24), nullable=True)
+    city_code = Column(String(10), nullable=True)
+    assigned_by = Column(String(20), nullable=True)
+    assigned_at = Column(String(32), nullable=True)
+    resolved_at = Column(String(32), nullable=True)
 
 
 class TechnicianRatingLog(Base):
     __tablename__ = "technician_rating_logs"
     id = Column(String(36), primary_key=True, default=gen_uuid)
-    work_order_code = Column(String(20), nullable=False, unique=True)
+    ticket_code = Column(String(24), nullable=False, unique=True)
     technician_employee_id = Column(String(20), ForeignKey("employees.employee_code"), nullable=False)
     rating_score = Column(Integer, nullable=False)
     rating_comment = Column(Text, nullable=True)
+    rated_at = Column(String(32), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
 
 
@@ -84,6 +134,7 @@ class LeaveRequest(Base):
     end_date = Column(Date, nullable=False)
     reason = Column(Text, nullable=True)
     status = Column(String(20), nullable=False, default="PENDING")
+    decided_by = Column(String(20), nullable=True)
 
 
 class JobRequisition(Base):
@@ -125,18 +176,6 @@ class PayrollItem(Base):
     net_salary = Column(BigInteger, nullable=False)
 
 
-class ProcessedEvent(Base):
-    __tablename__ = "processed_events"
-    event_id = Column(String(40), primary_key=True)
-    event_type = Column(String(60), nullable=False)
-    processed_at = Column(DateTime, server_default=func.now())
-
-
-class OutboxEvent(Base):
-    __tablename__ = "outbox_events"
-    id = Column(String(36), primary_key=True, default=gen_uuid)
-    event_type = Column(String(60), nullable=False)
-    correlation_id = Column(String(40), nullable=False)
-    payload_json = Column(Text, nullable=False)
-    status = Column(String(20), nullable=False, default="SENT")
-    created_at = Column(DateTime, server_default=func.now())
+ProcessedEvent = make_processed_event_model(Base)
+OutboxEvent, DeadLetterEvent = make_outbox_models(Base)
+IdCounter = make_counter_model(Base)

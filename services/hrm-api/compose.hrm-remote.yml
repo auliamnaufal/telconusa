@@ -1,0 +1,20 @@
+# Mengarahkan web ke HRM asli (aplikasi HRM kelompok HRM yang dibuka lewat ngrok), bukan hrm-api lokal.
+# Isi HRM_REMOTE_URL di .env, misalnya HRM_REMOTE_URL=https://hrm-telkonusa.ngrok-free.dev, lalu:
+#   docker compose -f docker-compose.yml -f services/hrm-api/compose.hrm-remote.yml up -d crm-api crm-web
+# Layanan API tidak butuh file ini: cukup HRM_API_URL_INTERNAL di .env (lihat services/hrm-api/README.md).
+services:
+  web:
+    environment:
+      NEXT_PUBLIC_HRM_API_URL: ${HRM_REMOTE_URL:?isi HRM_REMOTE_URL di .env}
+  crm-web:
+    environment:
+      NEXT_PUBLIC_HRM_API_URL: ${HRM_REMOTE_URL:?isi HRM_REMOTE_URL di .env}
+  hrm-web:
+    environment:
+      NEXT_PUBLIC_HRM_API_URL: ${HRM_REMOTE_URL:?isi HRM_REMOTE_URL di .env}
+  scm-web:
+    environment:
+      NEXT_PUBLIC_HRM_API_URL: ${HRM_REMOTE_URL:?isi HRM_REMOTE_URL di .env}
+  finance-web:
+    environment:
+      NEXT_PUBLIC_HRM_API_URL: ${HRM_REMOTE_URL:?isi HRM_REMOTE_URL di .env}

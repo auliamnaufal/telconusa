@@ -50,7 +50,7 @@ HRM memiliki karyawan, departemen, ketersediaan teknisi, kode referral staf mark
 
 - Menyediakan: login, ketersediaan, data karyawan, validasi referral, pembuatan referral.
 - Menerima event: `referral.used`, `ticket.assigned`, `ticket.resolved`, `technician.rated`.
-- **HRM asli berjalan di luar Docker.** Aplikasi HRM kelompok kami (FastAPI + PostgreSQL/Supabase) dibuka lewat ngrok dan menjawab kontrak yang sama dengan `services/hrm-api`. Cara menyambungkan ada di `services/hrm-api/README.md`: cukup isi `HRM_API_URL_INTERNAL` dengan alamat ngrok HRM dan samakan `JWT_SECRET` serta `HMAC_WEBHOOK_SECRET`. `services/hrm-api` tetap dipakai untuk pengembangan lokal saat HRM asli mati, dengan perilaku yang sama.
+- **HRM asli berjalan di luar Docker.** Integrasinya: data karyawan (`GET /api/v1/employees`, `/employees/{id}`, `/departments`) untuk Finance, CRM, SCM; payroll dengan Finance (`POST /api/v1/payroll-requests` dan `GET /api/v1/payroll-requests/{payroll_id}` milik Finance, `GET /api/v1/payroll/{payroll_id}` milik HRM); KPI dari CRM (`GET /api/v1/kpi` milik CRM). API key per kelompok. Rinciannya di `services/hrm-api/README.md`. Kontrak bersama monorepo tetap dilayani `services/hrm-api`.
 - Hubungan HRM dengan Finance untuk biaya penggajian dan insentif mengikuti kesepakatan notulen: HRM mengelola penggajian, Finance mencatatnya sebagai pengeluaran. Event `payroll.approved` masih dikirim `shared/events.py` untuk sementara dan belum ada di `contracts/`; tim HRM dan Finance mendefinisikannya sendiri.
 
 ## Backlog
@@ -79,7 +79,7 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 
 ## Open items
 
-- `NEXT_PUBLIC_HRM_API_URL` web di `docker-compose.yml` tetap `http://localhost:8002`, sehingga web tim lain belum bisa diarahkan ke HRM asli tanpa override lokal (lihat `services/hrm-api/README.md`). Mengubahnya jadi variabel `.env` perlu PR area bersama yang disetujui keempat track.
+- Endpoint payroll Finance dan KPI CRM untuk HRM asli belum ada di `contracts/`. Tim HRM, Finance, dan CRM menyepakatinya langsung (bentuk JSON di `services/hrm-api/README.md`); kalau ingin dimasukkan ke `contracts/`, perlu PR area bersama yang disetujui keempat track.
 - Kontrak event `employee.hired`, `employee.terminated`, dan `leave.approved` (PR area bersama) sebelum HRM menerbitkannya.
 
 - Ketentuan insentif marketing dari penggunaan kode referral (notulen, catatan diskusi berikutnya).
@@ -98,6 +98,7 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 - 2026-12-11: `is_busy` dan `open_tickets` dihitung dari `ticket.assigned` dan `ticket.resolved`; penugasan ulang memindahkan tiket ke teknisi baru. `is_available` dari HR hanya tanda libur atau izin mendadak. Karyawan dengan cuti disetujui hari ini tidak muncul di daftar tersedia dan berstatus `ON_LEAVE`.
 - 2026-12-11: `referral.used` hanya mencatat pelanggan dan poin kinerja; nilai uang insentif tidak dihitung sampai ketentuannya disepakati (Open items).
 - 2026-12-11: galat HRM memakai format baku `error` dan tetap menyertakan `detail` berisi pesan yang sama, karena halaman login semua web membaca `data.detail`.
+- 2026-12-11: integrasi HRM asli disederhanakan jadi data karyawan untuk ketiga kelompok, payroll (HRM mengirim rincian ke Finance, mengambil invoice, menandai lunas), dan KPI dari CRM. HRM asli tidak lagi meniru kontrak login, referral, dan event tiket; itu tetap di `services/hrm-api`. Override `compose.hrm-remote.yml` dihapus.
 
 ## Cara membaca status
 

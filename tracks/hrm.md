@@ -50,7 +50,7 @@ HRM memiliki karyawan, departemen, ketersediaan teknisi, kode referral staf mark
 
 - Menyediakan: login, ketersediaan, data karyawan, validasi referral, pembuatan referral.
 - Menerima event: `referral.used`, `ticket.assigned`, `ticket.resolved`, `technician.rated`.
-- **HRM asli berjalan di luar Docker** dan hanya terintegrasi untuk dua hal: payroll dengan Finance (`POST /api/v1/payroll-requests` dan `GET /api/v1/payroll-requests/{payroll_id}` milik Finance, `GET /api/v1/payroll/{payroll_id}` milik HRM) dan KPI dari CRM (`GET /api/v1/kpi` milik CRM), dengan API key. Rinciannya di `services/hrm-api/README.md`. Kontrak bersama monorepo tetap dilayani `services/hrm-api`.
+- **HRM asli berjalan di luar Docker.** Integrasinya: data karyawan (`GET /api/v1/employees`, `/employees/{id}`, `/departments`) untuk Finance, CRM, SCM; payroll dengan Finance (`POST /api/v1/payroll-requests` dan `GET /api/v1/payroll-requests/{payroll_id}` milik Finance, `GET /api/v1/payroll/{payroll_id}` milik HRM); KPI dari CRM (`GET /api/v1/kpi` milik CRM). API key per kelompok. Rinciannya di `services/hrm-api/README.md`. Kontrak bersama monorepo tetap dilayani `services/hrm-api`.
 - Hubungan HRM dengan Finance untuk biaya penggajian dan insentif mengikuti kesepakatan notulen: HRM mengelola penggajian, Finance mencatatnya sebagai pengeluaran. Event `payroll.approved` masih dikirim `shared/events.py` untuk sementara dan belum ada di `contracts/`; tim HRM dan Finance mendefinisikannya sendiri.
 
 ## Backlog
@@ -98,7 +98,7 @@ Perhitungan payroll (gaji pokok, tunjangan operasional, insentif, BPJS, PPh 21, 
 - 2026-12-11: `is_busy` dan `open_tickets` dihitung dari `ticket.assigned` dan `ticket.resolved`; penugasan ulang memindahkan tiket ke teknisi baru. `is_available` dari HR hanya tanda libur atau izin mendadak. Karyawan dengan cuti disetujui hari ini tidak muncul di daftar tersedia dan berstatus `ON_LEAVE`.
 - 2026-12-11: `referral.used` hanya mencatat pelanggan dan poin kinerja; nilai uang insentif tidak dihitung sampai ketentuannya disepakati (Open items).
 - 2026-12-11: galat HRM memakai format baku `error` dan tetap menyertakan `detail` berisi pesan yang sama, karena halaman login semua web membaca `data.detail`.
-- 2026-12-11: integrasi HRM asli disederhanakan jadi payroll (HRM mengirim rincian ke Finance, mengambil invoice, menandai lunas) dan KPI dari CRM. HRM asli tidak lagi meniru kontrak login, referral, dan event tiket; itu tetap di `services/hrm-api`. Override `compose.hrm-remote.yml` dihapus.
+- 2026-12-11: integrasi HRM asli disederhanakan jadi data karyawan untuk ketiga kelompok, payroll (HRM mengirim rincian ke Finance, mengambil invoice, menandai lunas), dan KPI dari CRM. HRM asli tidak lagi meniru kontrak login, referral, dan event tiket; itu tetap di `services/hrm-api`. Override `compose.hrm-remote.yml` dihapus.
 
 ## Cara membaca status
 

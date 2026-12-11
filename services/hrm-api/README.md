@@ -5,7 +5,7 @@ Ada dua HRM:
 | | Untuk | Basis data |
 | :--- | :--- | :--- |
 | **`services/hrm-api`** (folder ini) | Kontrak bersama monorepo (`contracts/openapi/hrm.yaml`): login semua web, ketersediaan teknisi, data karyawan, referral, event tiket. Dipakai crm-web, scm-web, finance-web di Docker | MySQL di Docker |
-| **HRM asli** | Aplikasi HRM kelompok HRM (dashboard HR, absensi, cuti, payroll, rekrutmen) yang berjalan di laptop tim HRM dan dibuka lewat ngrok. Integrasinya sengaja dibuat kecil: **payroll dengan Finance** dan **KPI dari CRM** | PostgreSQL (Supabase) |
+| **HRM asli** | Aplikasi HRM kelompok HRM (dashboard HR, absensi, cuti, payroll, rekrutmen) yang berjalan di laptop tim HRM dan dibuka lewat ngrok. Integrasinya: **data karyawan** untuk Finance, CRM, SCM; **payroll** dengan Finance; **KPI** dari CRM | PostgreSQL (Supabase) |
 
 Layanan monorepo tetap memakai `services/hrm-api` untuk login dan data karyawan. HRM asli tidak lagi meniru
 kontrak itu, jadi `HRM_API_URL_INTERNAL` dan `NEXT_PUBLIC_HRM_API_URL` jangan diarahkan ke ngrok HRM asli.
@@ -13,10 +13,35 @@ kontrak itu, jadi `HRM_API_URL_INTERNAL` dan `NEXT_PUBLIC_HRM_API_URL` jangan di
 ## Integrasi dengan HRM asli
 
 Semua panggilan memakai `Authorization: Bearer <API key>` dan header `ngrok-skip-browser-warning: 1`.
-Alamat ngrok HRM asli dan API key HRM diberikan tim HRM (dibuat di halaman **Koneksi modul** HRM). Alamat ngrok
-dan API key kalian dikirim ke tim HRM, lalu diisi di halaman yang sama; tidak perlu restart.
 
-Kedua kelompok cukup menyediakan `GET /api/v1/health` (jawab 200) supaya HRM bisa menampilkan status Tersambung.
+**Cara menyambung**
+
+1. Tim HRM menjalankan `start.bat` dan memberi tiap kelompok **paket koneksi** dari halaman Koneksi modul HRM:
+   `HRM_API_URL=https://<domain-ngrok-hrm>` dan `HRM_API_KEY=hrm_<kelompok>_...` (key berbeda untuk tiap kelompok).
+2. Simpan keduanya di `.env` aplikasi kalian. Panggil `GET {HRM_API_URL}/api/v1/health` dengan key itu: jawabannya
+   `{"status": "ok", "caller": "SCM"}` dan halaman Koneksi HRM langsung menandai kalian tersambung.
+3. Finance dan CRM (SCM opsional) mengirim alamat ngrok dan API key aplikasi kalian ke tim HRM. HRM mengisinya
+   di halaman Koneksi dan langsung mengetes `GET /api/v1/health` kalian.
+
+Pakai domain tetap ngrok (gratis) supaya alamat tidak berganti; koneksi tersimpan dan tidak perlu diisi ulang.
+
+### Data karyawan (Finance, CRM, SCM)
+
+| Endpoint HRM | Isi |
+| :--- | :--- |
+| `GET /api/v1/employees` | Daftar karyawan. Saringan: `department` (`DEP-06` atau `CC-600`), `work_group` (`KANTOR`, `TEKNISI`, `SUPPORT`, `GUDANG`), `area`, `city`, `status` (default `ACTIVE`, atau `ALL`), `q` (nama), `available_on` (`YYYY-MM-DD`, buang yang cuti) |
+| `GET /api/v1/employees/{employee_id}` | Satu karyawan |
+| `GET /api/v1/departments` | Departemen, pusat biaya, jumlah karyawan aktif |
+
+```json
+{"total": 1, "data": [{"employee_id": "EMP-0048", "name": "Wulan Sari", "position": "Staf Gudang",
+  "position_code": "POS-16", "work_group": "GUDANG", "department_code": "DEP-07", "department": "Rantai Pasok",
+  "cost_center": "CC-700", "area_code": "GDG-BDG", "area_name": "Gudang Bandung", "city": "Bandung",
+  "email": "wulan@telkonusa.test", "phone": null, "status": "AKTIF", "manager_id": "EMP-0006", "join_date": "2024-06-03"}]}
+```
+
+Contoh: CRM mencari teknisi Jakarta yang tidak cuti `?work_group=TEKNISI&city=Jakarta&available_on=2026-12-15`;
+SCM mencari staf gudang `?work_group=GUDANG`. Gaji dan rekening tidak pernah ada di data ini.
 
 ### Finance: payroll
 
@@ -53,7 +78,7 @@ lalu mengambil invoice dari Finance, lalu menandai lunas di HRM (slip gaji terbi
    dengan `total_net_pay`; kalau berbeda HRM menampilkan peringatan.
 
 3. Finance juga bisa menarik rincian yang sama kapan saja dari **`GET /api/v1/payroll/{payroll_id}` milik HRM**
-   (409 kalau payroll belum disetujui Manajer HR).
+   (hanya dengan key Finance; 409 kalau payroll belum disetujui Manajer HR).
 
 Kalau API Finance belum siap, HRM bisa mengunduh rincian sebagai file JSON dan mencatat nomor invoice secara manual.
 

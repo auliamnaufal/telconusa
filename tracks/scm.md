@@ -1,7 +1,7 @@
 ---
 track: scm
 owner_team: Kelompok SCM
-updated: '2026-11-29'
+updated: '2026-12-14'
 folders: [apps/scm-web, services/scm-api]
 owns:
 - {entity: Item, id_format: SKU}
@@ -119,6 +119,7 @@ Backlog di bawah dikerjakan oleh issue berikut:
 
 ## Integrasi
 
+- Deploy demo (Railway, proyek `telconusa-scm`): API `https://scm-api-production.up.railway.app`, web `https://scm-web-production-c731e6a5.up.railway.app`. Event masuk ke `POST /internal/events` dengan tanda tangan HMAC.
 - Menyediakan stok, daftar barang paket, permintaan barang, pengadaan.
 - Menerima event: `ticket.created`, `ticket.assigned`, `ticket.items_reported`.
 - Memanggil Finance `POST /api/v1/budgets/check` dengan token layanan; kegagalan Finance menahan PR, tidak meloloskannya.
@@ -152,6 +153,7 @@ _Belum ada. Tim lain menambah baris `- dari <track>, <tanggal>: <permintaan>` le
 
 ## Decisions
 
+- 2026-12-14: SCM demo berjalan di Railway (api, web, MySQL) dengan `apps/scm-web/Dockerfile.prod` dan build arg `NEXT_PUBLIC_*`; deploy memakai `railway up <folder> --path-as-root`. Login web SCM memanggil HRM dari browser, jadi alamat `https://scm-web-production-c731e6a5.up.railway.app` harus ada di `CORS_ORIGINS` HRM.
 - 2026-12-11: halaman Koneksi Layanan menyimpan base URL layanan lain di tabel `service_endpoints`; perubahan langsung dipakai untuk HTTP dan event keluar.
 - 2026-12-11: rantai persetujuan PO = `FINANCE_MANAGER` (dan `DIRECTOR` di atas Rp100 juta); jembatan `kit.reconciled` memakai serial yang benar-benar dikeluarkan.
 - 2026-11-25: SCM memiliki daftar barang paket; stok kurang setelah pembayaran menghasilkan `PENDING_STOCK` di SCM, bukan status tiket; teknisi melaporkan terpakai dan kembali lewat CRM; staf SCM yang mengubah status barang.

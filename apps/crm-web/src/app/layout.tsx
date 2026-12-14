@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import NgrokFetch from "@/components/NgrokFetch";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-jakarta" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-mono" });
+// Font latin disimpan di repo (font variabel, satu berkas per keluarga) supaya build tidak
+// memanggil fonts.googleapis.com; dulu build gagal saat unduhan font tersendat.
+const jakarta = localFont({ src: "./fonts/jakarta.woff2", weight: "600 800", style: "normal", variable: "--font-jakarta", display: "swap" });
+const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", style: "normal", variable: "--font-inter", display: "swap" });
+const mono = localFont({ src: "./fonts/jetbrains-mono.woff2", weight: "400 600", style: "normal", variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "TelcoNusa CRM Internal Portal — PT TelkoNusa Digital",

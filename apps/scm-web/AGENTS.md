@@ -33,11 +33,11 @@ npm run dev      # http://localhost:3003
 npm run build    # wajib lulus sebelum PR
 ```
 
-Jika `next build` atau `next dev` gagal dengan `Cannot read properties of null (reading '1')` dari `next/font`, itu masalah pemuat font Next 15.1.6 terhadap Google Fonts (bukan kode Anda). Jalankan dengan jawaban font palsu:
+Font latin disimpan di `src/app/fonts/` dan dimuat lewat `next/font/local`, jadi `next build` tidak memanggil Google Fonts dan tidak lagi gagal dengan `Cannot read properties of null (reading '1')`. Jangan mengembalikan `next/font/google` tanpa alasan; bila keluarga font berubah, simpan berkas woff2 latin yang baru di folder itu.
 
-```bash
-NEXT_FONT_GOOGLE_MOCKED_RESPONSES=$PWD/scripts/font-mock.js npm run build
-```
+## Deploy
+
+`Dockerfile.prod` dipakai Railway (build produksi, bukan `npm run dev`), dengan `railway.toml` di folder ini. Variabel `NEXT_PUBLIC_*` ditanam saat build, jadi ubah nilainya di Railway lalu deploy ulang, bukan restart.
 
 Jalankan API lokal: `docker compose up -d --build mysql scm-api`.
 

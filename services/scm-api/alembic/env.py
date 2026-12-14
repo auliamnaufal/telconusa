@@ -4,7 +4,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app.database import Base
+from app.database import Base, driver_url
 from app.core import models as _core_models  # noqa: F401
 from app.stock import models as _stock_models  # noqa: F401
 from app.procurement import models as _procurement_models  # noqa: F401
@@ -15,9 +15,11 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-db_url = os.getenv(
-    "DATABASE_URL",
-    os.getenv("SCM_DATABASE_URL", "mysql+pymysql://telconusa:telconusa123@localhost:3306/telconusa_scm"),
+db_url = driver_url(
+    os.getenv(
+        "DATABASE_URL",
+        os.getenv("SCM_DATABASE_URL", "mysql+pymysql://telconusa:telconusa123@localhost:3306/telconusa_scm"),
+    )
 )
 config.set_main_option("sqlalchemy.url", db_url)
 target_metadata = Base.metadata
